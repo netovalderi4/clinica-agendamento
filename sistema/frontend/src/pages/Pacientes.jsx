@@ -1,5 +1,5 @@
 // UC-2 – Gerenciar pacientes
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { cpfBR, dataBR, idade } from '../formato';
 import { Aviso, Cabecalho, Modal, Situacao, Vazio } from '../components/ui';
@@ -13,11 +13,15 @@ export default function Pacientes() {
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState('');
 
-  const carregar = (b = busca) =>
-    api
+  // Só a resposta da pesquisa mais recente é exibida (evita resultado antigo chegando depois)
+  const ultimaBusca = useRef(0);
+  const carregar = (b = busca) => {
+    const pedido = ++ultimaBusca.current;
+    return api
       .get('/pacientes', { busca: b })
-      .then(setPacientes)
+      .then((r) => pedido === ultimaBusca.current && setPacientes(r))
       .catch((e) => setErro(e.message));
+  };
 
   useEffect(() => {
     const t = setTimeout(() => carregar(busca), 250);

@@ -10,15 +10,15 @@ especialidades e horários de atendimento, agendamento de consultas **sem confli
 ## Estrutura do repositório
 
 ```
-Documentações/            Documentos entregues (visão, requisitos, casos de uso, classes, DER, schema.sql)
 sistema/
   backend/                API REST – Node.js + Express + PostgreSQL
     db/schema.sql         Modelo físico (cópia fiel do DER)
     db/seed.js            Dados fictícios
     db/setup.js           Cria o banco do zero
     src/routes/           Uma rota por caso de uso
-    test/api.test.js      Testes automatizados das regras de negócio
+    test/                 Testes automatizados da API e do banco
   frontend/               Interface – React + Vite
+  e2e/                    Testes de interface (Playwright + Google Chrome)
   postman/                Coleção do Postman para testes manuais da API
 ```
 
@@ -29,7 +29,7 @@ sistema/
 | Front-end | React 18 + Vite, React Router, CSS puro e responsivo |
 | Back-end | Node.js + Express, senhas com bcrypt, login com token JWT |
 | Banco | PostgreSQL |
-| Testes | `node:test` + supertest (automatizados) e Postman (manuais) |
+| Testes | `node:test` + supertest (API e banco), Playwright (interface) e Postman (manuais) |
 
 ## Como rodar
 
@@ -80,15 +80,32 @@ Pré-requisitos: **Node.js 20+** e **PostgreSQL** instalados e rodando.
 
 ## Testes
 
+São 147 testes automatizados, que podem ser repetidos a qualquer momento.
+
+**API e banco (103 testes):**
+
 ```powershell
 cd sistema/backend
 npm test
 ```
 
-Os testes usam um banco separado (`clinica_test`), recriado a cada execução, e cobrem as regras RN01–RN12.
-Entre eles está a métrica **MS-1**: 10 tentativas *simultâneas* de agendar o mesmo horário geram exatamente 1 consulta.
+- Usam um banco separado (`clinica_test`), recriado a cada execução.
+- Cobrem as regras RN01–RN12, todos os fluxos (principal, alternativos e de exceção) dos casos de uso, a matriz de permissões por perfil e as restrições do DER.
+- Incluem a métrica **MS-1**: 10 tentativas *simultâneas* de agendar o mesmo horário geram exatamente 1 consulta.
 
-Para testes manuais, importe `sistema/postman/Clinica.postman_collection.json` no Postman e rode primeiro um dos logins.
+**Interface (44 testes, no Google Chrome instalado):**
+
+```powershell
+cd sistema/e2e
+npm install
+npm test
+```
+
+- Sobem uma API e um front-end próprios (portas 3101 e 5174) com o banco `clinica_e2e`. Não é preciso deixar o sistema rodando antes.
+- Percorrem os casos de uso com cada perfil, no computador e no celular.
+- Salvam screenshots em `sistema/e2e/evidencias/`. Para ver o relatório HTML, rode `npm run relatorio`.
+
+**Testes manuais:** importe `sistema/postman/Clinica.postman_collection.json` no Postman e rode primeiro um dos logins.
 
 ## O que cada perfil pode fazer (RN01)
 

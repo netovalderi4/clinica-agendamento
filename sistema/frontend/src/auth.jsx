@@ -8,10 +8,21 @@ export function AuthProvider({ children }) {
   const [usuario, setUsuario] = useState(null);
   const [carregando, setCarregando] = useState(Boolean(tokenSalvo()));
 
-  const sair = useCallback(() => {
+  // Sessão expirada: só limpa o navegador
+  const limpar = useCallback(() => {
     salvarToken(null);
     setUsuario(null);
   }, []);
+
+  // A1 – Sair: invalida o token no servidor e volta para o login
+  const sair = useCallback(async () => {
+    try {
+      await api.post('/auth/logout');
+    } catch {
+      /* se a API estiver fora do ar, ainda assim sai do sistema */
+    }
+    limpar();
+  }, [limpar]);
 
   // Ao abrir a página, recupera a sessão salva
   useEffect(() => {
@@ -24,9 +35,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    window.addEventListener('clinica:sessao-expirada', sair);
-    return () => window.removeEventListener('clinica:sessao-expirada', sair);
-  }, [sair]);
+    window.addEventListener('clinica:sessao-expirada', limpar);
+    return () => window.removeEventListener('clinica:sessao-expirada', limpar);
+  }, [limpar]);
 
   const entrar = async (login, senha) => {
     const r = await api.post('/auth/login', { login, senha });

@@ -1,5 +1,5 @@
 // UC-10 – Emitir relatórios básicos
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { SITUACOES, dataBR, hoje } from '../formato';
 import { Aviso, Cabecalho, Situacao, Vazio } from '../components/ui';
@@ -21,12 +21,21 @@ export default function Relatorios() {
     api.get('/medicos').then(setMedicos).catch(() => {});
   }, []);
 
+  // Guarda o período do relatório exibido; só a resposta do último pedido vale.
+  const [periodo, setPeriodo] = useState(null);
+  const ultimoPedido = useRef(0);
+
   async function gerar(e) {
     e?.preventDefault();
+    const pedido = ++ultimoPedido.current;
     setErro('');
     try {
-      setRel(await api.get('/relatorios/consultas', filtros));
+      const r = await api.get('/relatorios/consultas', filtros);
+      if (pedido !== ultimoPedido.current) return;
+      setRel(r);
+      setPeriodo({ inicio: filtros.inicio, fim: filtros.fim });
     } catch (err) {
+      if (pedido !== ultimoPedido.current) return;
       setErro(err.message);
       setRel(null);
     }
@@ -85,10 +94,10 @@ export default function Relatorios() {
 
       <Aviso onFechar={() => setErro('')}>{erro}</Aviso>
 
-      {rel && (
+      {rel && periodo && (
         <>
           <p className="data-extenso">
-            Período de {dataBR(filtros.inicio)} a {dataBR(filtros.fim)}
+            Período de {dataBR(periodo.inicio)} a {dataBR(periodo.fim)}
           </p>
           <div className="indicadores">
             <div className="indicador">

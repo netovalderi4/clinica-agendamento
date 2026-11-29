@@ -18,7 +18,7 @@ export default function Layout() {
   const [menuAberto, setMenuAberto] = useState(false);
   const local = useLocation();
   const itens = MENU.filter((i) => i.perfis.includes(usuario.perfil));
-  const atual = itens.find((i) => local.pathname.startsWith(i.para));
+  const atual = itens.find((i) => local.pathname === i.para || local.pathname.startsWith(`${i.para}/`));
 
   return (
     <div className="app">

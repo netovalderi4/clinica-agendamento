@@ -2,7 +2,7 @@
 const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const db = require('../db');
-const { gerarToken, autenticar } = require('../auth');
+const { gerarToken, autenticar, encerrarSessao } = require('../auth');
 const { rota, texto, ErroHttp } = require('../util');
 
 router.post(
@@ -36,6 +36,12 @@ router.post(
 router.get('/eu', autenticar, (req, res) => {
   const { ativo, ...usuario } = req.usuario;
   res.json(usuario);
+});
+
+// UC-1 A1 – Encerrar sessão: o token deixa de valer no servidor
+router.post('/logout', autenticar, (req, res) => {
+  encerrarSessao(req.token);
+  res.status(204).end();
 });
 
 module.exports = router;

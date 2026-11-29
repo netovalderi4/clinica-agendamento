@@ -1,5 +1,5 @@
 // UC-6 Consultar agenda + UC-8 Remarcar/cancelar + UC-9 Atualizar situação
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
@@ -21,12 +21,17 @@ export default function Agenda() {
     if (!ehMedico) api.get('/medicos').then(setMedicos).catch((e) => setErro(e.message));
   }, [ehMedico]);
 
+  // Só a resposta do pedido mais recente vale: ao trocar de data rápido, uma resposta
+  // antiga que chegue atrasada não pode sobrescrever a agenda do dia escolhido.
+  const ultimoPedido = useRef(0);
   const carregar = useCallback(() => {
+    const pedido = ++ultimoPedido.current;
     setErro('');
     api
       .get('/consultas/agenda', { data, medico_id: medicoId })
-      .then(setConsultas)
+      .then((r) => pedido === ultimoPedido.current && setConsultas(r))
       .catch((e) => {
+        if (pedido !== ultimoPedido.current) return;
         setErro(e.message);
         setConsultas([]);
       });

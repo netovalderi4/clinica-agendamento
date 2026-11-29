@@ -1,5 +1,5 @@
 // UC-4 – Gerenciar horários de atendimento
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { DIAS_SEMANA } from '../formato';
 import { Aviso, Cabecalho, Modal, Vazio } from '../components/ui';
@@ -19,20 +19,28 @@ export default function Horarios() {
       .get('/medicos', { ativos: 1 })
       .then((m) => {
         setMedicos(m);
-        if (m.length) setMedicoId(String(m[0].id));
+        // pré-seleciona o primeiro médico só se o usuário ainda não escolheu nenhum
+        if (m.length) setMedicoId((atual) => atual || String(m[0].id));
       })
       .catch((e) => setErro(e.message));
   }, []);
 
+  // Só a resposta do último pedido vale: ao trocar de médico, as faixas de outro médico
+  // que cheguem atrasadas não podem aparecer (o "Remover" agiria na faixa errada).
+  const ultimoPedido = useRef(0);
   const carregar = () => {
     if (!medicoId) return;
+    const pedido = ++ultimoPedido.current;
     api
       .get('/horarios', { medico_id: medicoId })
-      .then(setFaixas)
-      .catch((e) => setErro(e.message));
+      .then((r) => pedido === ultimoPedido.current && setFaixas(r))
+      .catch((e) => pedido === ultimoPedido.current && setErro(e.message));
   };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(carregar, [medicoId]);
+  useEffect(() => {
+    setFaixas(null); // não mostra as faixas do médico anterior enquanto carrega
+    carregar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [medicoId]);
 
   async function remover(f) {
     if (!window.confirm(`Remover a faixa de ${DIAS_SEMANA[f.dia_semana]}, ${f.hora_inicio}–${f.hora_fim}?`)) return;

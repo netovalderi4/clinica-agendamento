@@ -239,8 +239,19 @@ function BuscaPaciente({ onEscolher }) {
       setResultado(null);
       return;
     }
-    const t = setTimeout(() => api.get('/pacientes', { busca }).then(setResultado).catch(() => setResultado([])), 250);
-    return () => clearTimeout(t);
+    let valido = true; // descarta respostas de pesquisas já substituídas
+    const t = setTimeout(
+      () =>
+        api
+          .get('/pacientes', { busca })
+          .then((r) => valido && setResultado(r))
+          .catch(() => valido && setResultado([])),
+      250
+    );
+    return () => {
+      valido = false;
+      clearTimeout(t);
+    };
   }, [busca]);
 
   return (

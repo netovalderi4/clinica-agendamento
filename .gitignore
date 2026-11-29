@@ -4,3 +4,6 @@ dist/
 *.log
 .vscode/
 .claude/
+Documentações/
+PLANO_DE_REVISAO.md
+RELATORIO_DE_TESTES.md
