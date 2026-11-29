@@ -220,7 +220,7 @@ legend { font-size: 14px; font-weight: 600; padding: 0 4px; }
   border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer;
 }
 .horario:hover:not(:disabled) { background: var(--marca-clara); }
-.horario.selecionado { background: var(--marca); border-color: var(--marca); color: #fff; }
+.horario.selecionado, .horario.selecionado:hover:not(:disabled) { background: var(--marca); border-color: var(--marca); color: #fff; }
 .horario:disabled { background: #f3f4f6; border-color: var(--borda); color: #9ca3af; text-decoration: line-through; cursor: not-allowed; font-weight: 500; }
 
 .barra-confirmar {
