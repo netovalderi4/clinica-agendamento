@@ -1,0 +1,86 @@
+{
+  "info": {
+    "name": "Clínica – Gestão e Agendamento",
+    "description": "Requisições da API para testes manuais (RNF01, RF01–RF09). Rode primeiro um dos logins: o token é salvo na variável {{token}} automaticamente.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base", "value": "http://localhost:3001/api" },
+    { "key": "token", "value": "" },
+    { "key": "data", "value": "2026-12-07" }
+  ],
+  "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+  "event": [],
+  "item": [
+    {
+      "name": "1. Login (UC-1)",
+      "item": [
+        {
+          "name": "Login – Recepcionista",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('token', pm.response.json().token);", "pm.test('200', () => pm.response.to.have.status(200));"] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/auth/login", "body": { "mode": "raw", "raw": "{ \"login\": \"recepcao\", \"senha\": \"recepcao123\" }" } }
+        },
+        {
+          "name": "Login – Administrador",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('token', pm.response.json().token);"] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/auth/login", "body": { "mode": "raw", "raw": "{ \"login\": \"admin\", \"senha\": \"admin123\" }" } }
+        },
+        {
+          "name": "Login – Médico (Dra. Ana)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('token', pm.response.json().token);"] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/auth/login", "body": { "mode": "raw", "raw": "{ \"login\": \"ana.lima\", \"senha\": \"medico123\" }" } }
+        },
+        {
+          "name": "Login inválido (E1 → 401)",
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/auth/login", "body": { "mode": "raw", "raw": "{ \"login\": \"recepcao\", \"senha\": \"errada\" }" } }
+        },
+        { "name": "Usuário logado", "request": { "method": "GET", "url": "{{base}}/auth/eu" } }
+      ]
+    },
+    {
+      "name": "2. Pacientes (UC-2) – Recepcionista",
+      "item": [
+        { "name": "Pesquisar", "request": { "method": "GET", "url": { "raw": "{{base}}/pacientes?busca=silva", "host": ["{{base}}"], "path": ["pacientes"], "query": [{ "key": "busca", "value": "silva" }] } } },
+        { "name": "Cadastrar", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/pacientes", "body": { "mode": "raw", "raw": "{ \"nome\": \"Paciente Postman\", \"cpf\": \"935.411.347-80\", \"telefone\": \"(84) 98888-0000\", \"data_nascimento\": \"1990-05-05\" }" } } },
+        { "name": "CPF repetido (RN04 → 409)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/pacientes", "body": { "mode": "raw", "raw": "{ \"nome\": \"Outro\", \"cpf\": \"529.982.247-25\", \"telefone\": \"(84) 98888-0000\", \"data_nascimento\": \"1990-05-05\" }" } } }
+      ]
+    },
+    {
+      "name": "3. Médicos e especialidades (UC-3) – Administrador",
+      "item": [
+        { "name": "Listar médicos", "request": { "method": "GET", "url": "{{base}}/medicos" } },
+        { "name": "Listar especialidades", "request": { "method": "GET", "url": "{{base}}/especialidades" } },
+        { "name": "Cadastrar médico", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/medicos", "body": { "mode": "raw", "raw": "{ \"nome\": \"Dr. Postman\", \"crm\": \"55555-RN\", \"especialidades\": [1] }" } } },
+        { "name": "Sem especialidade (RN05 → 400)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/medicos", "body": { "mode": "raw", "raw": "{ \"nome\": \"Dr. X\", \"crm\": \"66666-RN\", \"especialidades\": [] }" } } }
+      ]
+    },
+    {
+      "name": "4. Horários (UC-4) – Administrador ou Recepcionista",
+      "item": [
+        { "name": "Faixas da Dra. Ana", "request": { "method": "GET", "url": { "raw": "{{base}}/horarios?medico_id=1", "host": ["{{base}}"], "path": ["horarios"], "query": [{ "key": "medico_id", "value": "1" }] } } },
+        { "name": "Faixa sobreposta (RN07 → 409)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/horarios", "body": { "mode": "raw", "raw": "{ \"medico_id\": 1, \"dia_semana\": 1, \"hora_inicio\": \"11:00\", \"hora_fim\": \"13:00\", \"duracao_min\": 30 }" } } }
+      ]
+    },
+    {
+      "name": "5. Consultas (UC-5, UC-6, UC-8, UC-9)",
+      "item": [
+        { "name": "Horários livres da Dra. Ana", "request": { "method": "GET", "url": { "raw": "{{base}}/medicos/1/horarios-livres?data={{data}}", "host": ["{{base}}"], "path": ["medicos", "1", "horarios-livres"], "query": [{ "key": "data", "value": "{{data}}" }] } } },
+        { "name": "Agendar (RN12 → AGENDADA)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/consultas", "body": { "mode": "raw", "raw": "{ \"paciente_id\": 1, \"medico_id\": 1, \"especialidade_id\": 1, \"data\": \"{{data}}\", \"hora\": \"09:00\" }" } } },
+        { "name": "Agendar mesmo horário de novo (RN02 → 409)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/consultas", "body": { "mode": "raw", "raw": "{ \"paciente_id\": 2, \"medico_id\": 1, \"especialidade_id\": 1, \"data\": \"{{data}}\", \"hora\": \"09:00\" }" } } },
+        { "name": "Fora do horário de atendimento (RN03 → 400)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/consultas", "body": { "mode": "raw", "raw": "{ \"paciente_id\": 2, \"medico_id\": 1, \"especialidade_id\": 1, \"data\": \"{{data}}\", \"hora\": \"15:00\" }" } } },
+        { "name": "Especialidade de outro médico (RN11 → 400)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/consultas", "body": { "mode": "raw", "raw": "{ \"paciente_id\": 2, \"medico_id\": 1, \"especialidade_id\": 3, \"data\": \"{{data}}\", \"hora\": \"10:00\" }" } } },
+        { "name": "Agenda do dia", "request": { "method": "GET", "url": { "raw": "{{base}}/consultas/agenda?data={{data}}", "host": ["{{base}}"], "path": ["consultas", "agenda"], "query": [{ "key": "data", "value": "{{data}}" }] } } },
+        { "name": "Remarcar consulta 1", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/consultas/1/remarcar", "body": { "mode": "raw", "raw": "{ \"data\": \"{{data}}\", \"hora\": \"11:30\" }" } } },
+        { "name": "Confirmar consulta 1", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/consultas/1/situacao", "body": { "mode": "raw", "raw": "{ \"situacao\": \"CONFIRMADA\" }" } } },
+        { "name": "Cancelar consulta 1", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{base}}/consultas/1/situacao", "body": { "mode": "raw", "raw": "{ \"situacao\": \"CANCELADA\" }" } } }
+      ]
+    },
+    {
+      "name": "6. Usuários e relatórios – Administrador",
+      "item": [
+        { "name": "Listar usuários", "request": { "method": "GET", "url": "{{base}}/usuarios" } },
+        { "name": "Relatório do período", "request": { "method": "GET", "url": { "raw": "{{base}}/relatorios/consultas?inicio=2026-11-01&fim=2026-12-31", "host": ["{{base}}"], "path": ["relatorios", "consultas"], "query": [{ "key": "inicio", "value": "2026-11-01" }, { "key": "fim", "value": "2026-12-31" }] } } }
+      ]
+    }
+  ]
+}
