@@ -62,6 +62,7 @@ Limitações conhecidas:
 ## Documentação
 
 - [Arquitetura do sistema](docs/ARQUITETURA.md): tecnologias, estrutura de pastas, fluxo de funcionamento e responsabilidades dos componentes.
+- [Product Backlog](docs/BACKLOG.md): requisitos funcionais e não funcionais, histórias de usuário, prioridades MoSCoW, critérios de aceitação, rastreabilidade e status de implementação.
 
 ## Estrutura do repositório
 
