@@ -23,19 +23,21 @@ A priorização dos requisitos foi realizada utilizando o método MoSCoW, permit
 | Média | Should Have | Requisito importante, mas não indispensável para a primeira entrega. |
 | Baixa | Could Have | Requisito complementar, condicionado à disponibilidade de tempo. |
 
+
 ## 3. Backlog de requisitos funcionais
 
 | ID | Funcionalidade | História de usuário | Prioridade | Caso de uso | Status |
 |---|---|---|---|---|---|
-| RF01 | Autenticação e controle de acesso por perfil | Como usuário, quero acessar o sistema com minhas credenciais e utilizar somente as funções permitidas ao meu perfil, para garantir um acesso seguro. Como administrador, quero gerenciar as contas e os perfis de acesso dos usuários. | Alta – Must Have | UC-1, UC-7 | Implementado |
+| RF01 | Autenticação e controle de acesso por perfil | Como usuário, quero acessar o sistema com minhas credenciais e utilizar somente as funcionalidades permitidas ao meu perfil, para garantir um acesso seguro. Como administrador, quero gerenciar e desativar contas de usuários, para controlar o acesso ao sistema e preservar o histórico. | Alta – Must Have | UC-1, UC-7 | Implementado |
 | RF02 | Cadastro e pesquisa de pacientes | Como recepcionista, quero cadastrar, pesquisar e atualizar os dados dos pacientes, para facilitar a identificação e o agendamento de consultas. | Alta – Must Have | UC-2 | Implementado |
-| RF03 | Cadastro de médicos e especialidades | Como administrador, quero cadastrar médicos e associá-los às suas especialidades, para organizar os profissionais disponíveis para atendimento. | Alta – Must Have | UC-3 | Implementado |
+| RF03 | Cadastro de médicos e especialidades | Como administrador, quero cadastrar e gerenciar médicos e suas especialidades, para organizar os profissionais disponíveis para atendimento. | Alta – Must Have | UC-3 | Implementado |
 | RF04 | Horários de atendimento | Como administrador ou recepcionista, quero gerenciar os horários de atendimento dos médicos, para disponibilizar horários válidos para agendamento. | Alta – Must Have | UC-4 | Implementado |
-| RF05 | Agendamento sem conflito de horário | Como recepcionista, quero agendar consultas nos horários disponíveis dos médicos, para evitar conflitos e organizar os atendimentos da clínica. | Alta – Must Have | UC-5 | Implementado |
-| RF06 | Consulta da agenda | Como recepcionista ou médico, quero consultar a agenda de atendimentos conforme as permissões do meu perfil, para acompanhar as consultas registradas. | Alta – Must Have | UC-6 | Implementado |
-| RF07 | Remarcação e cancelamento de consultas | Como recepcionista, quero remarcar ou cancelar consultas, para atender às solicitações dos pacientes e liberar os horários anteriormente ocupados. | Média – Should Have | UC-8 | Implementado |
-| RF08 | Situação da consulta | Como recepcionista ou médico, quero acompanhar e atualizar a situação das consultas conforme as permissões do meu perfil, para manter os atendimentos organizados. | Média – Should Have | UC-9 | Implementado |
+| RF05 | Agendamento sem conflito de horário | Como recepcionista, quero agendar consultas de acordo com a especialidade, o médico e os horários disponíveis, para evitar conflitos e organizar os atendimentos da clínica. | Alta – Must Have | UC-5 | Implementado |
+| RF06 | Consulta da agenda | Como recepcionista, quero consultar a agenda por data e médico, para acompanhar os atendimentos da clínica. Como médico, quero visualizar somente a minha agenda, para acompanhar minhas consultas. | Alta – Must Have | UC-6 | Implementado |
+| RF07 | Remarcação e cancelamento de consultas | Como recepcionista, quero remarcar consultas para horários disponíveis ou cancelá-las, liberando os horários anteriormente ocupados e preservando o histórico de atendimentos. | Média – Should Have | UC-8 | Implementado |
+| RF08 | Situação da consulta | Como recepcionista ou médico, quero acompanhar e atualizar a situação das consultas conforme as permissões do meu perfil e as regras de transição, para manter os atendimentos organizados. | Média – Should Have | UC-9 | Implementado |
 | RF09 | Relatórios básicos | Como administrador, quero consultar relatórios por período, médico e situação da consulta, para acompanhar os atendimentos da clínica. | Baixa – Could Have | UC-10 | Implementado |
+
 
 ## 4. Critérios de aceitação
 
@@ -47,6 +49,7 @@ A priorização dos requisitos foi realizada utilizando o método MoSCoW, permit
 - Permitir ao administrador cadastrar, alterar, desativar e reativar usuários.
 - Impedir o cadastro de logins duplicados.
 - Vincular as contas com perfil Médico ao respectivo cadastro do médico.
+- Preservar o histórico dos usuários, permitindo sua desativação em vez da exclusão.
 - Permitir o encerramento da sessão.
 
 **Regras de negócio relacionadas:** RN01, RN09 e RN10.
@@ -106,8 +109,10 @@ A priorização dos requisitos foi realizada utilizando o método MoSCoW, permit
 ### RF07 – Remarcação e cancelamento de consultas
 
 - Permitir à recepcionista remarcar consultas para horários disponíveis.
+- Permitir à recepcionista cancelar consultas.
 - Aplicar as regras de disponibilidade e conflito ao novo horário.
 - Liberar o horário anteriormente ocupado após a remarcação.
+- Alterar a situação da consulta para Agendada após a remarcação.
 - Liberar o horário após o cancelamento.
 - Preservar o registro da consulta cancelada, sem excluí-lo do sistema.
 
@@ -117,6 +122,8 @@ A priorização dos requisitos foi realizada utilizando o método MoSCoW, permit
 
 - Registrar as situações Agendada, Confirmada, Cancelada e Concluída.
 - Permitir alterações de situação conforme as permissões do usuário.
+- Permitir ao médico confirmar e concluir consultas de sua própria agenda.
+- Restringir o cancelamento de consultas à recepcionista.
 - Respeitar as transições de situação previstas nos casos de uso.
 - Exibir a situação atualizada da consulta na agenda.
 
@@ -133,11 +140,11 @@ A priorização dos requisitos foi realizada utilizando o método MoSCoW, permit
 | ID | Categoria | Descrição | Prioridade | Status |
 |---|---|---|---|---|
 | RNF01 | Segurança de acesso | Utilizar autenticação por token JWT, armazenamento de senhas por hash bcrypt e controle de acesso conforme o perfil autorizado. | Alta – Must Have | Atendido |
-| RNF02 | Usabilidade e portabilidade | Disponibilizar uma interface simples e responsiva, adequada aos principais navegadores de computadores e dispositivos móveis. | Alta – Must Have | Atendido |
+| RNF02 | Usabilidade e responsividade | Disponibilizar uma interface simples e responsiva, adequada aos principais navegadores de computadores e dispositivos móveis. | Alta – Must Have | Atendido |
 
 ## 6. Planejamento das entregas
 
-O desenvolvimento foi organizado de forma incremental, utilizando Scrum adaptado e priorização dos requisitos conforme o escopo do MVP.
+O desenvolvimento foi planejado de forma incremental, utilizando Scrum adaptado e priorização dos requisitos conforme o escopo do MVP.
 
 | Sprint | Atividades e requisitos planejados |
 |---|---|
@@ -194,5 +201,4 @@ Essas funcionalidades poderão ser avaliadas em futuras versões do sistema, con
 - Detalhamento dos Casos de Uso – Documentação V2.
 - Diagrama de Classes – Documentação V2.
 - Diagrama Entidade-Relacionamento – Documentação V2.
-- Tradução de Modelos em Código-Fonte – Unidade III.
 - Pitch Técnico – Unidade III.
