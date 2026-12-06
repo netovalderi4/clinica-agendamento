@@ -7,6 +7,62 @@ Equipe: Karllos Eduardo de Lima Costa · Gabriel Souza Almeida · Stheffany da C
 Aplicação web para a recepção, os médicos e a administração de uma clínica: cadastro de pacientes, médicos,
 especialidades e horários de atendimento, agendamento de consultas **sem conflito de horário** e consulta da agenda.
 
+## Objetivo do sistema
+
+Informatizar o agendamento de consultas de uma clínica médica, garantindo que **nenhum médico tenha duas consultas no mesmo horário** e que recepção, médicos e administração tenham acesso rápido e controlado (por perfil) às informações de que precisam.
+
+## Descrição do problema
+
+Em muitas clínicas, a marcação de consultas ainda é feita em agenda de papel, planilhas ou mensagens. Isso causa problemas como:
+
+- **Conflito de horários:** dois pacientes marcados com o mesmo médico no mesmo horário, principalmente quando mais de uma pessoa agenda ao mesmo tempo;
+- **Dificuldade para ver horários livres:** a recepção precisa conferir manualmente os dias e as faixas de atendimento de cada médico;
+- **Informação espalhada:** dados de pacientes, médicos e especialidades ficam em lugares diferentes e desatualizados;
+- **Falta de controle de acesso:** qualquer pessoa consegue alterar a agenda, e o médico não tem uma visão própria das suas consultas;
+- **Pouca visibilidade para a gestão:** é difícil saber quantas consultas foram realizadas, canceladas ou estão pendentes.
+
+## Principais funcionalidades
+
+- **Login com perfis** (Administrador, Recepcionista e Médico), com permissões diferentes para cada um;
+- **Cadastro de usuários**, com bloqueio de acesso de usuários inativos;
+- **Cadastro de pacientes**, com validação de CPF;
+- **Cadastro de médicos e especialidades**, incluindo quais especialidades cada médico atende;
+- **Horários de atendimento** por dia da semana e duração da consulta;
+- **Agendamento de consultas sem conflito de horário**, mostrando apenas os horários livres;
+- **Agenda do dia** por médico (a recepção vê todos; o médico vê só a própria);
+- **Remarcação e cancelamento** de consultas;
+- **Atualização da situação** da consulta (Agendada → Confirmada → Concluída, ou Cancelada);
+- **Relatórios** para a administração;
+- **Interface responsiva**, que funciona no computador e no celular.
+
+## Status atual do desenvolvimento
+
+**MVP concluído e funcional.**
+
+| Item | Status |
+|---|---|
+| RF01 – Login e perfis | ✅ Implementado |
+| RF02 – Pacientes | ✅ Implementado |
+| RF03 – Médicos e especialidades | ✅ Implementado |
+| RF04 – Horários de atendimento | ✅ Implementado |
+| RF05 – Agendamento sem conflito | ✅ Implementado |
+| RF06 – Agenda | ✅ Implementado |
+| RF07 – Remarcar e cancelar | ✅ Implementado |
+| RF08 – Situação da consulta | ✅ Implementado |
+| RF09 – Relatórios | ✅ Implementado |
+| RNF01 – Segurança (senha com hash e JWT) | ✅ Implementado |
+| RNF02 – Responsividade | ✅ Implementado |
+| Testes automatizados | ✅ 147 testes (103 de API/banco e 44 de interface) |
+
+Limitações conhecidas:
+
+- O sistema roda localmente (ainda não há deploy em servidor);
+- A lista de sessões encerradas (logout) fica em memória e é limpa quando a API reinicia.
+
+## Documentação
+
+- [Arquitetura do sistema](docs/ARQUITETURA.md): tecnologias, estrutura de pastas, fluxo de funcionamento e responsabilidades dos componentes.
+
 ## Estrutura do repositório
 
 ```
