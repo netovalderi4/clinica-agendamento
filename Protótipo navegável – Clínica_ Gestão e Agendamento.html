@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo navegável – Clínica: Gestão e Agendamento</title>
+<meta name="claude:search" content="Protótipo navegável de um sistema web de gestão e agendamento de consultas para clínica médica. Permite entrar como administrador, recepcionista ou médico e navegar pela agenda, agendamento sem conflito de horário, pacientes, médicos, horários de atendimento, usuários e relatórios, com dados fictícios. Visual limpo em verde-azulado com menu lateral, parecido com um painel administrativo.">
+<style>
+:root {
+  --marca: #0f766e; --marca-escura: #115e59; --marca-clara: #ccfbf1;
+  --fundo: #f4f6f8; --superficie: #ffffff; --texto: #1f2937; --texto-suave: #6b7280;
+  --borda: #e5e7eb; --perigo: #b91c1c; --perigo-claro: #fee2e2;
+  --sucesso: #15803d; --sucesso-claro: #dcfce7; --alerta: #92400e; --alerta-claro: #fef3c7;
+  --info: #1d4ed8; --info-claro: #dbeafe;
+  --raio: 10px; --sombra: 0 1px 2px rgba(0,0,0,.05), 0 1px 3px rgba(0,0,0,.06);
+  --lateral: 250px;
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  color: var(--texto); background: var(--fundo);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); font-size: 15px; line-height: 1.45; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+button, input, select, textarea { font: inherit; color: inherit; }
+
+/* Faixa de aviso do protótipo */
+.faixa-prototipo {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  background: #111827; color: #e5e7eb; font-size: 12.5px;
+  display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap;
+  padding: 6px 12px;
+}
+.faixa-prototipo strong { color: #5eead4; }
+.faixa-prototipo button { background: none; border: 1px solid #4b5563; color: #e5e7eb; border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px; }
+
+/* Login */
+.tela-login { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px 60px;
+  background: linear-gradient(160deg, var(--marca-clara), var(--fundo) 55%); }
+.caixa-login { width: 100%; max-width: 420px; background: var(--superficie); border-radius: 14px; box-shadow: 0 10px 30px rgba(15,118,110,.12); padding: 28px; }
+.caixa-login .marca { justify-content: center; margin-bottom: 4px; font-size: 20px; }
+.caixa-login p.sub { text-align: center; color: var(--texto-suave); margin: 0 0 20px; }
+.perfis-rapidos { margin-top: 22px; border-top: 1px dashed var(--borda); padding-top: 16px; }
+.perfis-rapidos h3 { font-size: 13px; color: var(--texto-suave); font-weight: 600; margin-bottom: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.perfil-card { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--fundo); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; }
+.perfil-card:hover { border-color: var(--marca); background: var(--marca-clara); }
+.perfil-card small { display: block; color: var(--texto-suave); }
+
+/* Estrutura */
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.logo { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--marca); color: #fff; font-weight: 700; }
+.topo { display: none; position: sticky; top: 0; z-index: 20; align-items: center; gap: 12px; height: 56px; padding: 0 12px; background: var(--superficie); border-bottom: 1px solid var(--borda); }
+.topo-titulo { margin-left: auto; color: var(--texto-suave); font-size: 14px; }
+.botao-menu { border: 0; background: none; font-size: 22px; cursor: pointer; padding: 4px 8px; }
+.lateral { position: fixed; top: 0; bottom: 0; left: 0; width: var(--lateral); background: var(--superficie); border-right: 1px solid var(--borda); display: flex; flex-direction: column; z-index: 30; }
+.marca-lateral { padding: 18px 16px; border-bottom: 1px solid var(--borda); }
+.marca-lateral small { display: block; font-weight: 400; color: var(--texto-suave); font-size: 12px; }
+.lateral ul { list-style: none; margin: 0; padding: 10px; flex: 1; overflow: auto; }
+.lateral a { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 8px; color: var(--texto); text-decoration: none; margin-bottom: 2px; }
+.lateral a:hover { background: var(--fundo); }
+.lateral a.ativo { background: var(--marca-clara); color: var(--marca-escura); font-weight: 600; }
+.usuario-logado { display: flex; align-items: center; gap: 10px; padding: 14px 16px 48px; border-top: 1px solid var(--borda); }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--marca); color: #fff; display: grid; place-items: center; font-weight: 700; flex: none; }
+.usuario-info { flex: 1; min-width: 0; }
+.usuario-info strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.usuario-info small { color: var(--texto-suave); }
+.fundo-menu { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 25; }
+.conteudo { margin-left: var(--lateral); padding: 28px 32px 70px; max-width: 1200px; }
+
+/* Componentes */
+.cabecalho-pagina { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.cabecalho-pagina h1 { font-size: 24px; }
+.cabecalho-pagina p { margin: 4px 0 0; color: var(--texto-suave); }
+.cartao { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra); padding: 20px; margin-bottom: 16px; }
+.cartao h2 { font-size: 17px; margin-bottom: 14px; }
+.botao { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--marca); background: var(--marca); color: #fff; border-radius: 8px; padding: 9px 16px; cursor: pointer; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.botao:hover { background: var(--marca-escura); }
+.botao:disabled { opacity: .5; cursor: not-allowed; }
+.botao.secundario { background: var(--superficie); color: var(--marca); }
+.botao.secundario:hover { background: var(--marca-clara); }
+.botao.fantasma { background: none; border-color: var(--borda); color: var(--texto); }
+.botao.fantasma:hover { background: var(--fundo); }
+.botao.perigo { background: var(--superficie); border-color: var(--perigo); color: var(--perigo); }
+.botao.perigo:hover { background: var(--perigo-claro); }
+.botao.pequeno { padding: 5px 10px; font-size: 13px; }
+.botao.largo { width: 100%; }
+.grupo-botoes { display: flex; gap: 6px; flex-wrap: wrap; }
+.campo { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+.campo label { font-size: 13px; font-weight: 600; }
+.campo input, .campo select, .campo textarea { border: 1px solid var(--borda); border-radius: 8px; padding: 9px 11px; background: #fff; min-width: 0; }
+.campo input:focus, .campo select:focus, .campo textarea:focus { outline: 2px solid var(--marca-clara); border-color: var(--marca); }
+.campo .ajuda { font-size: 12px; color: var(--texto-suave); }
+.linha-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 14px; }
+.filtros { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.filtros .campo { margin-bottom: 0; }
+.alerta { border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 14px; }
+.alerta.erro { background: var(--perigo-claro); color: var(--perigo); }
+.alerta.ok { background: var(--sucesso-claro); color: var(--sucesso); }
+.alerta.info { background: var(--info-claro); color: var(--info); }
+.alerta.aviso { background: var(--alerta-claro); color: var(--alerta); }
+.vazio { text-align: center; color: var(--texto-suave); padding: 30px 10px; }
+.chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--fundo); border: 1px solid var(--borda); margin: 1px 2px 1px 0; }
+.situacao { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+.s-AGENDADA { background: var(--info-claro); color: var(--info); }
+.s-CONFIRMADA { background: var(--marca-clara); color: var(--marca-escura); }
+.s-CONCLUIDA { background: var(--sucesso-claro); color: var(--sucesso); }
+.s-CANCELADA { background: var(--perigo-claro); color: var(--perigo); }
+.ativo-sim { color: var(--sucesso); font-weight: 600; }
+.ativo-nao { color: var(--perigo); font-weight: 600; }
+
+/* Tabelas (viram cartões no celular – RNF02) */
+.tabela { width: 100%; border-collapse: collapse; }
+.tabela th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-suave); padding: 8px 10px; border-bottom: 1px solid var(--borda); }
+.tabela td { padding: 11px 10px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
+.tabela tr:last-child td { border-bottom: 0; }
+
+/* Agenda */
+.nav-data { display: flex; align-items: center; gap: 8px; }
+.nav-data strong { min-width: 190px; text-align: center; }
+.consulta { display: grid; grid-template-columns: 70px 1fr auto; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--borda); }
+.consulta:last-child { border-bottom: 0; }
+.consulta .hora { font-size: 20px; font-weight: 700; color: var(--marca-escura); }
+.consulta .quem strong { display: block; }
+.consulta .quem small { color: var(--texto-suave); }
+.consulta .lado { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+
+/* Agendar */
+.passos { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+.passo { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--texto-suave); }
+.passo span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--borda); font-weight: 700; font-size: 13px; }
+.passo.atual { color: var(--texto); font-weight: 600; }
+.passo.atual span, .passo.feito span { background: var(--marca); color: #fff; }
+.passo + .passo::before { content: ''; width: 24px; height: 2px; background: var(--borda); margin-right: 4px; }
+.grade-horarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.horario { border: 1px solid var(--marca); color: var(--marca-escura); background: #fff; border-radius: 8px; padding: 9px 0; text-align: center; cursor: pointer; font-weight: 600; }
+.horario:hover { background: var(--marca-clara); }
+.horario.selecionado { background: var(--marca); color: #fff; }
+.horario:disabled { border-color: var(--borda); color: #b6bcc6; background: var(--fundo); cursor: not-allowed; text-decoration: line-through; }
+.legenda { display: flex; gap: 14px; font-size: 12px; color: var(--texto-suave); margin-top: 10px; flex-wrap: wrap; }
+.lista-escolha { display: grid; gap: 8px; max-height: 300px; overflow: auto; }
+.opcao { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--borda); border-radius: 8px; padding: 10px 12px; cursor: pointer; background: #fff; text-align: left; width: 100%; }
+.opcao:hover { border-color: var(--marca); }
+.opcao.selecionada { border-color: var(--marca); background: var(--marca-clara); }
+.opcao small { color: var(--texto-suave); }
+.resumo dt { font-size: 12px; color: var(--texto-suave); text-transform: uppercase; letter-spacing: .04em; }
+.resumo dd { margin: 0 0 10px; font-weight: 600; }
+
+/* Horários de atendimento */
+.semana { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.dia { border: 1px solid var(--borda); border-radius: 8px; padding: 10px; background: #fff; min-height: 90px; }
+.dia h3 { font-size: 13px; margin-bottom: 8px; color: var(--texto-suave); text-transform: uppercase; letter-spacing: .04em; }
+.faixa { display: flex; justify-content: space-between; align-items: center; gap: 6px; background: var(--marca-clara); color: var(--marca-escura); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.faixa small { font-weight: 400; display: block; }
+.faixa button { border: 0; background: none; cursor: pointer; color: var(--marca-escura); font-size: 15px; padding: 0 2px; }
+
+/* Relatórios */
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.indicador { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px 16px; }
+.indicador small { color: var(--texto-suave); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.indicador strong { display: block; font-size: 28px; margin-top: 4px; }
+.barra { height: 8px; background: var(--fundo); border-radius: 4px; overflow: hidden; min-width: 80px; }
+.barra div { height: 100%; background: var(--marca); }
+
+/* Abas */
+.abas { display: flex; gap: 4px; border-bottom: 1px solid var(--borda); margin-bottom: 16px; }
+.aba { border: 0; background: none; padding: 10px 14px; cursor: pointer; color: var(--texto-suave); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.aba.ativa { color: var(--marca-escura); border-bottom-color: var(--marca); }
+
+/* Modal e aviso */
+.modal-fundo { position: fixed; inset: 0; background: rgba(17,24,39,.45); display: grid; place-items: center; z-index: 50; padding: 16px; }
+.modal { background: #fff; border-radius: 12px; width: 100%; max-width: 520px; max-height: calc(100vh - 32px); overflow: auto; padding: 22px; box-shadow: 0 20px 40px rgba(0,0,0,.2); }
+.modal h2 { font-size: 18px; margin-bottom: 16px; }
+.modal .acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+.checks label { display: flex; gap: 8px; align-items: center; font-weight: 400; font-size: 14px; border: 1px solid var(--borda); border-radius: 6px; padding: 7px 9px; cursor: pointer; }
+.toast { position: fixed; right: 20px; bottom: 50px; z-index: 70; background: var(--texto); color: #fff; border-radius: 8px; padding: 12px 16px; box-shadow: 0 10px 25px rgba(0,0,0,.2); max-width: 360px; animation: sobe .2s ease; }
+.toast.ok { background: var(--sucesso); }
+.toast.erro { background: var(--perigo); }
+@keyframes sobe { from { transform: translateY(10px); opacity: 0; } }
+
+/* Celular (RNF02): menu lateral vira gaveta e tabelas viram cartões */
+@media (max-width: 860px) {
+  .topo { display: flex; }
+  .lateral { transform: translateX(-100%); transition: transform .2s; }
+  .lateral.aberta { transform: none; box-shadow: 0 0 30px rgba(0,0,0,.2); }
+  .conteudo { margin-left: 0; padding: 18px 14px 70px; }
+  .cabecalho-pagina h1 { font-size: 20px; }
+  .tabela thead { display: none; }
+  .tabela, .tabela tbody, .tabela tr, .tabela td { display: block; width: 100%; }
+  .tabela tr { border: 1px solid var(--borda); border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; background: #fff; }
+  .tabela td { border: 0; padding: 5px 0; display: flex; justify-content: space-between; gap: 10px; text-align: right; }
+  .tabela td::before { content: attr(data-r); font-weight: 600; color: var(--texto-suave); font-size: 12px; text-align: left; }
+  .consulta { grid-template-columns: 56px 1fr; }
+  .consulta .lado { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+  .nav-data strong { min-width: 0; font-size: 14px; }
+  .faixa-prototipo { font-size: 11.5px; gap: 8px; padding: 5px 8px; }
+  .faixa-prototipo .so-grande { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="faixa-prototipo">
+  <span><strong>Protótipo navegável</strong><span class="so-grande"> · Sistema de Gestão e Agendamento para Clínica Médica · PEX0162 – UFERSA 2026.2</span></span>
+  <span>Dados fictícios<span class="so-grande"> — nada é salvo de verdade</span>.</span>
+  <button type="button" onclick="reiniciar()">Reiniciar protótipo</button>
+</div>
+
+<script>
+/* =====================================================================
+   Protótipo navegável – Sistema de Gestão e Agendamento para Clínica Médica
+   Simula as telas e regras do sistema com dados fictícios em memória.
+   Mapeamento: UC-1 Login | UC-2 Pacientes | UC-3 Médicos/Especialidades |
+   UC-4 Horários | UC-5 Agendar | UC-6 Agenda | UC-7 Usuários |
+   UC-8 Remarcar/Cancelar | UC-9 Situação | UC-10 Relatórios
+   ===================================================================== */
+
+const PERFIS = { ADMINISTRADOR: 'Administrador', RECEPCIONISTA: 'Recepcionista', MEDICO: 'Médico' };
+const SITUACOES = { AGENDADA: 'Agendada', CONFIRMADA: 'Confirmada', CONCLUIDA: 'Concluída', CANCELADA: 'Cancelada' };
+const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const MENU = [
+  { rota: 'agenda', texto: 'Agenda', icone: '📅', perfis: ['RECEPCIONISTA', 'MEDICO'], uc: 'UC-6' },
+  { rota: 'agendar', texto: 'Agendar consulta', icone: '➕', perfis: ['RECEPCIONISTA'], uc: 'UC-5' },
+  { rota: 'pacientes', texto: 'Pacientes', icone: '👤', perfis: ['RECEPCIONISTA'], uc: 'UC-2' },
+  { rota: 'medicos', texto: 'Médicos e especialidades', icone: '🩺', perfis: ['ADMINISTRADOR'], uc: 'UC-3' },
+  { rota: 'horarios', texto: 'Horários de atendimento', icone: '🕒', perfis: ['ADMINISTRADOR', 'RECEPCIONISTA'], uc: 'UC-4' },
+  { rota: 'usuarios', texto: 'Usuários', icone: '🔑', perfis: ['ADMINISTRADOR'], uc: 'UC-7' },
+  { rota: 'relatorios', texto: 'Relatórios', icone: '📊', perfis: ['ADMINISTRADOR'], uc: 'UC-10' },
+];
+const INICIO = { ADMINISTRADOR: 'medicos', RECEPCIONISTA: 'agenda', MEDICO: 'agenda' };
+
+/* ---------- utilitários ---------- */
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const deslocar = (dataIso, dias) => { const [a, m, d] = dataIso.split('-').map(Number); const x = new Date(a, m - 1, d); x.setDate(x.getDate() + dias); return iso(x); };
+const hoje = () => iso(new Date());
+const diaSemana = (dataIso) => { const [a, m, d] = dataIso.split('-').map(Number); return new Date(a, m - 1, d).getDay(); };
+const dataBR = (dataIso) => dataIso.split('-').reverse().join('/');
+const dataLonga = (dataIso) => `${DIAS[diaSemana(dataIso)]}, ${dataBR(dataIso)}`;
+const min = (h) => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
+const hhmm = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+const digitos = (v) => String(v ?? '').replace(/\D/g, '');
+const cpfFmt = (c) => c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+function cpfValido(cpf) {
+  if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) return false;
+  const calc = (base) => { let s = 0; for (let i = 0; i < base.length; i++) s += Number(base[i]) * (base.length + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
+  return calc(cpf.slice(0, 9)) === Number(cpf[9]) && calc(cpf.slice(0, 10)) === Number(cpf[10]);
+}
+function proximoDiaUtil(apartir) { let d = apartir; while ([0, 6].includes(diaSemana(d))) d = deslocar(d, 1); return d; }
+
+/* ---------- dados fictícios (mesmos do seed do sistema) ---------- */
+let db, sessao = null, ui = {};
+function dadosIniciais() {
+  const d1 = proximoDiaUtil(deslocar(hoje(), 1));
+  const d2 = proximoDiaUtil(deslocar(d1, 1));
+  const p1 = deslocar(hoje(), -1), p2 = deslocar(hoje(), -3), p3 = deslocar(hoje(), -7);
+  const dados = {
+    seq: 100,
+    usuarios: [
+      { id: 1, nome: 'Administrador da Clínica', login: 'admin', senha: 'admin123', perfil: 'ADMINISTRADOR', ativo: true },
+      { id: 2, nome: 'Maria Recepção', login: 'recepcao', senha: 'recepcao123', perfil: 'RECEPCIONISTA', ativo: true },
+      { id: 3, nome: 'Dra. Ana Lima', login: 'ana.lima', senha: 'medico123', perfil: 'MEDICO', ativo: true },
+      { id: 4, nome: 'Dr. Bruno Costa', login: 'bruno.costa', senha: 'medico123', perfil: 'MEDICO', ativo: true },
+    ],
+    especialidades: [
+      { id: 1, nome: 'Clínica Geral' }, { id: 2, nome: 'Cardiologia' }, { id: 3, nome: 'Pediatria' }, { id: 4, nome: 'Dermatologia' },
+    ],
+    medicos: [
+      { id: 1, nome: 'Dra. Ana Lima', crm: '12345-RN', usuarioId: 3, ativo: true, esp: [1, 2] },
+      { id: 2, nome: 'Dr. Bruno Costa', crm: '23456-RN', usuarioId: 4, ativo: true, esp: [3] },
+      { id: 3, nome: 'Dra. Carla Souza', crm: '34567-RN', usuarioId: null, ativo: true, esp: [4, 1] },
+    ],
+    horarios: [
+      ...[1, 2, 3, 4, 5].map((d, i) => ({ id: 1 + i, medicoId: 1, dia: d, inicio: '08:00', fim: '12:00', duracao: 30 })),
+      ...[1, 3, 5].map((d, i) => ({ id: 10 + i, medicoId: 2, dia: d, inicio: '13:00', fim: '17:00', duracao: 20 })),
+      ...[2, 4].map((d, i) => ({ id: 20 + i, medicoId: 3, dia: d, inicio: '08:00', fim: '11:00', duracao: 30 })),
+      ...[2, 4].map((d, i) => ({ id: 30 + i, medicoId: 3, dia: d, inicio: '14:00', fim: '18:00', duracao: 30 })),
+    ],
+    pacientes: [
+      { id: 1, nome: 'João da Silva', cpf: '52998224725', telefone: '(84) 99911-0001', nascimento: '1985-03-12' },
+      { id: 2, nome: 'Maria Oliveira', cpf: '11144477735', telefone: '(84) 99911-0002', nascimento: '1992-07-25' },
+      { id: 3, nome: 'Pedro Santos', cpf: '39053344705', telefone: '(84) 99911-0003', nascimento: '2015-11-02' },
+      { id: 4, nome: 'Ana Beatriz Rocha', cpf: '15350946056', telefone: '(84) 99911-0004', nascimento: '1978-01-30' },
+      { id: 5, nome: 'Lucas Fernandes', cpf: '71428793860', telefone: '(84) 99911-0005', nascimento: '2001-09-18' },
+    ],
+    consultas: [],
+  };
+  const c = (pacienteId, medicoId, espId, data, hora, situacao) => dados.consultas.push({ id: dados.consultas.length + 1, pacienteId, medicoId, espId, data, hora, situacao, obs: '', registradaPor: 2 });
+  c(1, 1, 1, d1, '08:00', 'AGENDADA');
+  c(2, 1, 2, d1, '08:30', 'CONFIRMADA');
+  c(4, 1, 1, d1, '10:00', 'AGENDADA');
+  c(3, 2, 3, d1, '13:20', 'AGENDADA');
+  c(5, 3, 4, d2, '08:30', 'AGENDADA');
+  c(1, 1, 2, p1, '09:00', 'CONCLUIDA');
+  c(5, 1, 1, p1, '09:30', 'CANCELADA');
+  c(3, 2, 3, p2, '14:00', 'CONCLUIDA');
+  c(2, 3, 4, p2, '15:00', 'CONCLUIDA');
+  c(4, 1, 2, p3, '10:30', 'CONCLUIDA');
+  c(1, 3, 1, p3, '08:00', 'CANCELADA');
+  return dados;
+}
+const novoId = () => ++db.seq;
+const paciente = (id) => db.pacientes.find((p) => p.id === id);
+const medico = (id) => db.medicos.find((m) => m.id === id);
+const especialidade = (id) => db.especialidades.find((e) => e.id === id);
+const medicoDoUsuario = (u) => db.medicos.find((m) => m.usuarioId === u.id);
+
+/* Horários de consulta do médico no dia (HorarioAtendimento.gerarHorarios + Medico.horariosLivres) */
+function horariosDoDia(medicoId, data, ignorarId = 0) {
+  const faixas = db.horarios.filter((h) => h.medicoId === medicoId && h.dia === diaSemana(data)).sort((a, b) => min(a.inicio) - min(b.inicio));
+  const ocupados = new Set(db.consultas.filter((c) => c.medicoId === medicoId && c.data === data && c.situacao !== 'CANCELADA' && c.id !== ignorarId).map((c) => c.hora));
+  const agora = new Date(), minAgora = agora.getHours() * 60 + agora.getMinutes();
+  const lista = [];
+  for (const f of faixas) {
+    for (let t = min(f.inicio); t + f.duracao <= min(f.fim); t += f.duracao) {
+      const hora = hhmm(t);
+      const passado = data < hoje() || (data === hoje() && t <= minAgora);
+      lista.push({ hora, passado, ocupado: ocupados.has(hora), livre: !passado && !ocupados.has(hora) });
+    }
+  }
+  return lista;
+}
+
+/* ---------- navegação ---------- */
+function ir(rota) { location.hash = rota; }
+function rotaAtual() { return (location.hash.replace(/^#\/?/, '') || '').split('?')[0]; }
+window.addEventListener('hashchange', render);
+
+function reiniciar() { db = dadosIniciais(); sessao = null; ui = {}; ir('login'); render(); toast('Protótipo reiniciado com os dados iniciais.'); }
+
+function toast(msg, tipo = '') {
+  document.querySelector('.toast')?.remove();
+  const t = document.createElement('div'); t.className = `toast ${tipo}`; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3800);
+}
+
+function abrirModal(html) {
+  fecharModal();
+  const f = document.createElement('div'); f.className = 'modal-fundo'; f.id = 'modal';
+  f.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+  f.addEventListener('click', (e) => { if (e.target === f) fecharModal(); });
+  document.body.appendChild(f);
+  f.querySelector('input, select, textarea')?.focus();
+}
+function fecharModal() { document.getElementById('modal')?.remove(); }
+function erroModal(msg) { const a = document.querySelector('#modal .alerta.erro'); if (a) { a.textContent = msg; a.hidden = false; } }
+
+/* ---------- render principal ---------- */
+function render() {
+  fecharModal();
+  const app = document.getElementById('app');
+  const rota = rotaAtual();
+  if (!sessao) { if (rota !== 'login') { location.replace('#login'); } app.innerHTML = telaLogin(); return; }
+  const itens = MENU.filter((i) => i.perfis.includes(sessao.perfil));
+  if (!itens.some((i) => i.rota === rota)) { location.replace('#' + INICIO[sessao.perfil]); return; }
+  const atual = itens.find((i) => i.rota === rota);
+  app.innerHTML = `
+    <div class="app">
+      <header class="topo">
+        <button class="botao-menu" aria-label="Abrir menu" onclick="alternarMenu()">☰</button>
+        <div class="marca"><span class="logo">✚</span><span>Clínica</span></div>
+        <span class="topo-titulo">${esc(atual.texto)}</span>
+      </header>
+      <nav class="lateral" id="lateral">
+        <div class="marca marca-lateral"><span class="logo">✚</span><div><strong>Clínica</strong><small>Gestão e Agendamento</small></div></div>
+        <ul>${itens.map((i) => `<li><a href="#${i.rota}" class="${i.rota === rota ? 'ativo' : ''}" onclick="fecharMenu()"><span aria-hidden="true">${i.icone}</span> ${esc(i.texto)}</a></li>`).join('')}</ul>
+        <div class="usuario-logado">
+          <div class="avatar">${esc(sessao.nome.replace(/^(Dra?\.\s)/, '').charAt(0))}</div>
+          <div class="usuario-info"><strong>${esc(sessao.nome)}</strong><small>${PERFIS[sessao.perfil]}</small></div>
+          <button class="botao fantasma pequeno" onclick="sair()">Sair</button>
+        </div>
+      </nav>
+      <div class="fundo-menu" id="fundo-menu" hidden onclick="fecharMenu()"></div>
+      <main class="conteudo">${TELAS[rota]()}</main>
+    </div>`;
+  window.scrollTo(0, 0);
+}
+function alternarMenu() { const l = document.getElementById('lateral'); l.classList.toggle('aberta'); document.getElementById('fundo-menu').hidden = !l.classList.contains('aberta'); }
+function fecharMenu() { document.getElementById('lateral')?.classList.remove('aberta'); const f = document.getElementById('fundo-menu'); if (f) f.hidden = true; }
+
+/* =====================================================================
+   UC-1 – Login (RF01, RNF01, RN01, RN10)
+   ===================================================================== */
+function telaLogin() {
+  return `
+  <div class="tela-login">
+    <div class="caixa-login">
+      <div class="marca"><span class="logo">✚</span><span>Clínica</span></div>
+      <p class="sub">Gestão e Agendamento</p>
+      <div class="alerta erro" id="erro-login" ${ui.erroLogin ? '' : 'hidden'}>${esc(ui.erroLogin || '')}</div>
+      <form onsubmit="entrar(event)">
+        <div class="campo"><label for="login">Login</label><input id="login" autocomplete="off" placeholder="ex.: recepcao" value="${esc(ui.loginDigitado || '')}"></div>
+        <div class="campo"><label for="senha">Senha</label><input id="senha" type="password" placeholder="••••••••"></div>
+        <button class="botao largo" type="submit">Entrar</button>
+      </form>
+      <div class="perfis-rapidos">
+        <h3>Entrar rapidamente como</h3>
+        ${db.usuarios.filter((u) => ['admin', 'recepcao', 'ana.lima', 'bruno.costa'].includes(u.login)).map((u) => `
+          <button class="perfil-card" type="button" onclick="entrarComo('${u.login}')">
+            <span class="avatar">${esc(u.nome.replace(/^(Dra?\.\s)/, '').charAt(0))}</span>
+            <span><strong>${esc(u.nome)}</strong><small>${PERFIS[u.perfil]} · login <code>${esc(u.login)}</code> · senha <code>${esc(u.senha)}</code></small></span>
+          </button>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+function entrar(e) {
+  e.preventDefault();
+  const login = document.getElementById('login').value.trim();
+  const senha = document.getElementById('senha').value;
+  ui.loginDigitado = login;
+  if (!login || !senha) { ui.erroLogin = 'Informe o login e a senha.'; return render(); }
+  const u = db.usuarios.find((x) => x.login === login);
+  if (!u || u.senha !== senha) { ui.erroLogin = 'Login ou senha inválidos.'; return render(); }
+  if (!u.ativo) { ui.erroLogin = 'Acesso bloqueado. Procure o administrador.'; return render(); }
+  iniciarSessao(u);
+}
+function entrarComo(login) { const u = db.usuarios.find((x) => x.login === login); if (!u.ativo) { ui.erroLogin = 'Acesso bloqueado. Procure o administrador.'; return render(); } iniciarSessao(u); }
+function iniciarSessao(u) { sessao = u; ui = { data: hoje() }; ui.data = proximoDiaUtil(deslocar(hoje(), 1)); ir(INICIO[u.perfil]); render(); toast(`Bem-vindo(a), ${u.nome}!`, 'ok'); }
+function sair() { sessao = null; ui = {}; ir('login'); render(); }
+
+/* =====================================================================
+   UC-6 – Agenda (RF06, RN08) + UC-8 Remarcar/Cancelar + UC-9 Situação
+   ===================================================================== */
+function telaAgenda() {
+  const souMedico = sessao.perfil === 'MEDICO';
+  const meuMedico = souMedico ? medicoDoUsuario(sessao) : null;
+  if (souMedico && !meuMedico) return `<div class="cabecalho-pagina"><div><h1>Minha agenda</h1></div></div><div class="alerta erro">Sua conta não está vinculada a um médico. Procure o administrador.</div>`;
+  const filtroMedico = souMedico ? meuMedico.id : Number(ui.filtroMedico || 0);
+  const lista = db.consultas
+    .filter((c) => c.data === ui.data && (!filtroMedico || c.medicoId === filtroMedico))
+    .sort((a, b) => a.hora.localeCompare(b.hora) || medico(a.medicoId).nome.localeCompare(medico(b.medicoId).nome));
+  const ativas = lista.filter((c) => c.situacao !== 'CANCELADA').length;
+  return `
+  <div class="cabecalho-pagina">
+    <div><h1>${souMedico ? 'Minha agenda' : 'Agenda'}</h1><p>${souMedico ? 'Somente as suas consultas (RN08).' : 'Consultas do dia de todos os médicos.'}</p></div>
+    ${souMedico ? '' : `<a class="botao" href="#agendar">➕ Agendar consulta</a>`}
+  </div>
+  <div class="cartao">
+    <div class="filtros" style="justify-content:space-between">
+      <div class="nav-data">
+        <button class="botao fantasma pequeno" onclick="mudarDia(-1)" aria-label="Dia anterior">◀</button>
+        <strong>${dataLonga(ui.data)}</strong>
+        <button class="botao fantasma pequeno" onclick="mudarDia(1)" aria-label="Próximo dia">▶</button>
+        <button class="botao fantasma pequeno" onclick="ui.data=hoje();render()">Hoje</button>
+      </div>
+      <div class="filtros">
+        <div class="campo"><label for="f-data">Data</label><input type="date" id="f-data" value="${ui.data}" onchange="ui.data=this.value||hoje();render()"></div>
+        ${souMedico ? '' : `<div class="campo"><label for="f-med">Médico</label><select id="f-med" onchange="ui.filtroMedico=this.value;render()"><option value="0">Todos os médicos</option>${db.medicos.map((m) => `<option value="${m.id}" ${filtroMedico === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select></div>`}
+      </div>
+    </div>
+  </div>
+  <div class="cartao">
+    <h2>${lista.length ? `${ativas} consulta(s) ativa(s) neste dia` : 'Nenhuma consulta'}</h2>
+    ${lista.length ? lista.map(linhaConsulta).join('') : `<div class="vazio">Não há consultas para ${dataBR(ui.data)}.<br><small>Use as setas para ver outros dias — há consultas no próximo dia útil.</small></div>`}
+  </div>`;
+}
+function linhaConsulta(c) {
+  const p = paciente(c.pacienteId), m = medico(c.medicoId), e = especialidade(c.espId);
+  const recep = sessao.perfil === 'RECEPCIONISTA';
+  const acoes = [];
+  if (c.situacao === 'AGENDADA') acoes.push(`<button class="botao secundario pequeno" onclick="mudarSituacao(${c.id},'CONFIRMADA')">Confirmar</button>`);
+  if (c.situacao === 'CONFIRMADA') acoes.push(`<button class="botao secundario pequeno" onclick="mudarSituacao(${c.id},'CONCLUIDA')">Concluir</button>`);
+  if (recep && ['AGENDADA', 'CONFIRMADA'].includes(c.situacao)) {
+    acoes.push(`<button class="botao fantasma pequeno" onclick="modalRemarcar(${c.id})">Remarcar</button>`);
+    acoes.push(`<button class="botao perigo pequeno" onclick="modalCancelar(${c.id})">Cancelar</button>`);
+  }
+  return `
+  <div class="consulta">
+    <div class="hora">${c.hora}</div>
+    <div class="quem">
+      <strong>${esc(p.nome)}</strong>
+      <small>${esc(e.nome)} · ${esc(m.nome)} · ${esc(p.telefone)}</small>
+      ${c.obs ? `<small style="display:block">Obs.: ${esc(c.obs)}</small>` : ''}
+    </div>
+    <div class="lado">
+      <span class="situacao s-${c.situacao}">${SITUACOES[c.situacao]}</span>
+      ${acoes.length ? `<div class="grupo-botoes">${acoes.join('')}</div>` : ''}
+    </div>
+  </div>`;
+}
+function mudarDia(n) { ui.data = deslocar(ui.data, n); render(); }
+const TRANSICOES = { AGENDADA: ['CONFIRMADA', 'CANCELADA'], CONFIRMADA: ['CONCLUIDA', 'CANCELADA'], CANCELADA: [], CONCLUIDA: [] };
+function mudarSituacao(id, nova) {
+  const c = db.consultas.find((x) => x.id === id);
+  if (!TRANSICOES[c.situacao].includes(nova)) return toast(`Não é possível mudar de ${SITUACOES[c.situacao]} para ${SITUACOES[nova]}.`, 'erro');
+  c.situacao = nova; render(); toast(`Consulta de ${paciente(c.pacienteId).nome} marcada como ${SITUACOES[nova]}.`, 'ok');
+}
+function modalCancelar(id) {
+  const c = db.consultas.find((x) => x.id === id);
+  abrirModal(`
+    <h2>Cancelar consulta?</h2>
+    <p><strong>${esc(paciente(c.pacienteId).nome)}</strong><br>${dataLonga(c.data)} às ${c.hora} com ${esc(medico(c.medicoId).nome)}</p>
+    <div class="alerta aviso">O cancelamento é definitivo: a consulta não volta a ficar agendada, e o horário fica livre para outro paciente.</div>
+    <div class="acoes"><button class="botao fantasma" onclick="fecharModal()">Voltar</button><button class="botao perigo" onclick="confirmarCancelamento(${id})">Cancelar consulta</button></div>`);
+}
+function confirmarCancelamento(id) { const c = db.consultas.find((x) => x.id === id); c.situacao = 'CANCELADA'; render(); toast('Consulta cancelada. O horário ficou disponível.', 'ok'); }
+function modalRemarcar(id) {
+  const c = db.consultas.find((x) => x.id === id);
+  ui.remarcar = { id, data: c.data, hora: null };
+  desenharRemarcar();
+}
+function desenharRemarcar() {
+  const r = ui.remarcar, c = db.consultas.find((x) => x.id === r.id), m = medico(c.medicoId);
+  const hs = horariosDoDia(m.id, r.data, c.id);
+  abrirModal(`
+    <h2>Remarcar consulta</h2>
+    <p style="margin-top:-6px;color:var(--texto-suave)">${esc(paciente(c.pacienteId).nome)} · ${esc(m.nome)}<br>Atual: ${dataBR(c.data)} às ${c.hora}</p>
+    <div class="alerta erro" hidden></div>
+    <div class="campo"><label for="r-data">Nova data</label><input type="date" id="r-data" value="${r.data}" min="${hoje()}" onchange="ui.remarcar.data=this.value;ui.remarcar.hora=null;desenharRemarcar()"></div>
+    <label style="font-size:13px;font-weight:600">Horários do médico em ${dataLonga(r.data)}</label>
+    <div style="margin:8px 0 14px">${gradeHorarios(hs, r.hora, 'escolherRemarcar', c.data === r.data ? c.hora : null)}</div>
+    <div class="alerta info">Após remarcar, a consulta volta para <strong>Agendada</strong> até nova confirmação.</div>
+    <div class="acoes"><button class="botao fantasma" onclick="fecharModal()">Voltar</button><button class="botao" ${r.hora ? '' : 'disabled'} onclick="confirmarRemarcar()">Remarcar</button></div>`);
+}
+function escolherRemarcar(h) { ui.remarcar.hora = h; desenharRemarcar(); }
+function confirmarRemarcar() {
+  const r = ui.remarcar, c = db.consultas.find((x) => x.id === r.id);
+  if (r.data === c.data && r.hora === c.hora) return erroModal('Escolha uma data ou horário diferente do atual.');
+  c.data = r.data; c.hora = r.hora; c.situacao = 'AGENDADA'; ui.data = r.data; render();
+  toast(`Consulta remarcada para ${dataBR(r.data)} às ${r.hora}.`, 'ok');
+}
+function gradeHorarios(hs, selecionado, fn, atual) {
+  if (!hs.length) return `<div class="alerta aviso" style="margin:0">O médico não atende neste dia da semana (RN03). Escolha outra data.</div>`;
+  return `<div class="grade-horarios">${hs.map((h) => {
+    const titulo = h.hora === atual ? 'Horário atual da consulta' : h.ocupado ? 'Ocupado' : h.passado ? 'Já passou' : 'Livre';
+    return `<button type="button" class="horario ${selecionado === h.hora ? 'selecionado' : ''}" title="${titulo}" ${h.livre && h.hora !== atual ? '' : 'disabled'} onclick="${fn}('${h.hora}')">${h.hora}</button>`;
+  }).join('')}</div>
+  <div class="legenda"><span>▢ Livre</span><span>■ Selecionado</span><span><s>00:00</s> Ocupado ou já passou</span></div>`;
+}
+
+/* =====================================================================
+   UC-5 – Agendar consulta (RF05, RN02, RN03, RN11, RN12)
+   ===================================================================== */
+function telaAgendar() {
+  const a = ui.agendar || (ui.agendar = { passo: 1, busca: '' });
+  const passos = ['Paciente', 'Especialidade e médico', 'Data e horário', 'Confirmação'];
+  return `
+  <div class="cabecalho-pagina"><div><h1>Agendar consulta</h1><p>Somente horários livres dentro do atendimento do médico podem ser escolhidos.</p></div></div>
+  <div class="passos">${passos.map((p, i) => `<div class="passo ${a.passo === i + 1 ? 'atual' : a.passo > i + 1 ? 'feito' : ''}"><span>${a.passo > i + 1 ? '✓' : i + 1}</span>${p}</div>`).join('')}</div>
+  <div class="cartao">${[passoPaciente, passoMedico, passoHorario, passoConfirmar][a.passo - 1](a)}</div>`;
+}
+function passoPaciente(a) {
+  const termo = a.busca.toLowerCase(), termoD = digitos(a.busca);
+  const lista = db.pacientes.filter((p) => !termo || p.nome.toLowerCase().includes(termo) || (termoD && p.cpf.includes(termoD)));
+  return `
+    <h2>1. Selecione o paciente</h2>
+    <div class="filtros" style="margin-bottom:12px">
+      <div class="campo" style="flex:1"><label for="busca-p">Buscar por nome ou CPF</label><input id="busca-p" value="${esc(a.busca)}" placeholder="Digite para filtrar" oninput="ui.agendar.busca=this.value;atualizarListaPacientes()"></div>
+      <button class="botao secundario" onclick="modalPaciente(null, true)">+ Novo paciente</button>
+    </div>
+    <div class="lista-escolha" id="lista-pacientes">${listaPacientesHtml(lista, a)}</div>
+    <div class="acoes" style="display:flex;justify-content:flex-end;margin-top:16px"><button class="botao" ${a.pacienteId ? '' : 'disabled'} onclick="ui.agendar.passo=2;render()">Continuar →</button></div>`;
+}
+function listaPacientesHtml(lista, a) {
+  return lista.length ? lista.map((p) => `<button class="opcao ${a.pacienteId === p.id ? 'selecionada' : ''}" onclick="ui.agendar.pacienteId=${p.id};render()"><span><strong>${esc(p.nome)}</strong><br><small>CPF ${cpfFmt(p.cpf)} · ${esc(p.telefone)}</small></span>${a.pacienteId === p.id ? '✓' : ''}</button>`).join('') : `<div class="vazio">Nenhum paciente encontrado. Cadastre um novo paciente.</div>`;
+}
+function atualizarListaPacientes() {
+  const a = ui.agendar, termo = a.busca.toLowerCase(), termoD = digitos(a.busca);
+  document.getElementById('lista-pacientes').innerHTML = listaPacientesHtml(db.pacientes.filter((p) => !termo || p.nome.toLowerCase().includes(termo) || (termoD && p.cpf.includes(termoD))), a);
+}
+function passoMedico(a) {
+  const medicos = a.espId ? db.medicos.filter((m) => m.esp.includes(a.espId)) : [];
+  return `
+    <h2>2. Escolha a especialidade e o médico</h2>
+    <p style="margin-top:-6px;color:var(--texto-suave)">Paciente: <strong>${esc(paciente(a.pacienteId).nome)}</strong></p>
+    <div class="campo"><label for="esp">Especialidade</label>
+      <select id="esp" onchange="ui.agendar.espId=Number(this.value)||null;ui.agendar.medicoId=null;render()"><option value="">Selecione…</option>${db.especialidades.map((e) => `<option value="${e.id}" ${a.espId === e.id ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}</select>
+      <span class="ajuda">Só aparecem os médicos que atendem a especialidade escolhida (RN11).</span></div>
+    ${a.espId ? `<div class="lista-escolha">${medicos.length ? medicos.map((m) => {
+      const inativo = !m.ativo;
+      return `<button class="opcao ${a.medicoId === m.id ? 'selecionada' : ''}" ${inativo ? 'disabled style="opacity:.55;cursor:not-allowed"' : `onclick="ui.agendar.medicoId=${m.id};render()"`}><span><strong>${esc(m.nome)}</strong><br><small>CRM ${esc(m.crm)} · atende ${diasDoMedico(m.id) || 'sem horários cadastrados'}${inativo ? ' · INATIVO, não recebe novos agendamentos' : ''}</small></span>${a.medicoId === m.id ? '✓' : ''}</button>`;
+    }).join('') : '<div class="vazio">Nenhum médico atende esta especialidade.</div>'}</div>` : ''}
+    <div style="display:flex;justify-content:space-between;margin-top:16px"><button class="botao fantasma" onclick="ui.agendar.passo=1;render()">← Voltar</button><button class="botao" ${a.medicoId ? '' : 'disabled'} onclick="ui.agendar.passo=3;ui.agendar.data=ui.agendar.data||proximoDiaUtil(deslocar(hoje(),1));render()">Continuar →</button></div>`;
+}
+function diasDoMedico(id) { const ds = [...new Set(db.horarios.filter((h) => h.medicoId === id).map((h) => h.dia))].sort(); return ds.map((d) => DIAS[d].slice(0, 3)).join(', '); }
+function passoHorario(a) {
+  const hs = horariosDoDia(a.medicoId, a.data);
+  const livres = hs.filter((h) => h.livre).length;
+  return `
+    <h2>3. Escolha a data e o horário</h2>
+    <p style="margin-top:-6px;color:var(--texto-suave)">${esc(medico(a.medicoId).nome)} · ${esc(especialidade(a.espId).nome)} · atende ${diasDoMedico(a.medicoId)}</p>
+    <div class="filtros" style="margin-bottom:14px">
+      <div class="campo"><label for="ag-data">Data</label><input type="date" id="ag-data" min="${hoje()}" value="${a.data}" onchange="ui.agendar.data=this.value;ui.agendar.hora=null;render()"></div>
+      <div class="nav-data"><button class="botao fantasma pequeno" onclick="ui.agendar.data=deslocar(ui.agendar.data,-1);ui.agendar.hora=null;render()">◀</button><strong>${dataLonga(a.data)}</strong><button class="botao fantasma pequeno" onclick="ui.agendar.data=deslocar(ui.agendar.data,1);ui.agendar.hora=null;render()">▶</button></div>
+    </div>
+    ${hs.length ? `<p style="margin:0 0 10px"><strong>${livres}</strong> horário(s) livre(s)</p>` : ''}
+    ${gradeHorarios(hs, a.hora, 'escolherHoraAgendar')}
+    <div style="display:flex;justify-content:space-between;margin-top:16px"><button class="botao fantasma" onclick="ui.agendar.passo=2;render()">← Voltar</button><button class="botao" ${a.hora ? '' : 'disabled'} onclick="ui.agendar.passo=4;render()">Continuar →</button></div>`;
+}
+function escolherHoraAgendar(h) { ui.agendar.hora = h; render(); }
+function passoConfirmar(a) {
+  const p = paciente(a.pacienteId);
+  return `
+    <h2>4. Confira e confirme</h2>
+    <div class="alerta erro" id="erro-agendar" hidden></div>
+    <dl class="resumo linha-campos">
+      <div><dt>Paciente</dt><dd>${esc(p.nome)}<br><small style="font-weight:400">CPF ${cpfFmt(p.cpf)}</small></dd></div>
+      <div><dt>Médico</dt><dd>${esc(medico(a.medicoId).nome)}</dd></div>
+      <div><dt>Especialidade</dt><dd>${esc(especialidade(a.espId).nome)}</dd></div>
+      <div><dt>Data e horário</dt><dd>${dataLonga(a.data)} às ${a.hora}</dd></div>
+    </dl>
+    <div class="campo"><label for="obs">Observação (opcional)</label><textarea id="obs" rows="2" placeholder="Ex.: primeira consulta, trazer exames">${esc(a.obs || '')}</textarea></div>
+    <div class="alerta info">A consulta será criada com a situação <strong>Agendada</strong> (RN12).</div>
+    <div style="display:flex;justify-content:space-between;margin-top:6px"><button class="botao fantasma" onclick="ui.agendar.obs=document.getElementById('obs').value;ui.agendar.passo=3;render()">← Voltar</button><button class="botao" onclick="confirmarAgendamento()">✓ Confirmar agendamento</button></div>`;
+}
+function confirmarAgendamento() {
+  const a = ui.agendar;
+  const h = horariosDoDia(a.medicoId, a.data).find((x) => x.hora === a.hora);
+  if (!h || !h.livre) { // fluxo de exceção E1 – horário ocupado por outra pessoa
+    ui.agendar.passo = 3; ui.agendar.hora = null; render();
+    return toast('Este horário não está mais disponível. Escolha outro horário.', 'erro');
+  }
+  db.consultas.push({ id: novoId(), pacienteId: a.pacienteId, medicoId: a.medicoId, espId: a.espId, data: a.data, hora: a.hora, situacao: 'AGENDADA', obs: document.getElementById('obs').value.trim(), registradaPor: sessao.id });
+  const msg = `Consulta agendada: ${paciente(a.pacienteId).nome}, ${dataBR(a.data)} às ${a.hora} com ${medico(a.medicoId).nome}.`;
+  ui.data = a.data; ui.filtroMedico = 0; ui.agendar = null; ir('agenda'); render(); toast(msg, 'ok');
+}
+
+/* =====================================================================
+   UC-2 – Pacientes (RF02, RN04)
+   ===================================================================== */
+function telaPacientes() {
+  const termo = (ui.buscaPac || '').toLowerCase(), termoD = digitos(ui.buscaPac);
+  const lista = db.pacientes.filter((p) => !termo || p.nome.toLowerCase().includes(termo) || (termoD && p.cpf.includes(termoD))).sort((a, b) => a.nome.localeCompare(b.nome));
+  return `
+  <div class="cabecalho-pagina"><div><h1>Pacientes</h1><p>${db.pacientes.length} paciente(s) cadastrado(s).</p></div><button class="botao" onclick="modalPaciente(null)">+ Novo paciente</button></div>
+  <div class="cartao">
+    <div class="campo"><label for="b-pac">Buscar por nome ou CPF</label><input id="b-pac" value="${esc(ui.buscaPac || '')}" placeholder="Digite para filtrar" oninput="ui.buscaPac=this.value;document.getElementById('corpo-pac').innerHTML=linhasPacientes()"></div>
+    <table class="tabela"><thead><tr><th>Nome</th><th>CPF</th><th>Telefone</th><th>Nascimento</th><th></th></tr></thead>
+    <tbody id="corpo-pac">${linhasPacientes(lista)}</tbody></table>
+  </div>`;
+}
+function linhasPacientes(lista) {
+  if (!lista) { const termo = (ui.buscaPac || '').toLowerCase(), termoD = digitos(ui.buscaPac); lista = db.pacientes.filter((p) => !termo || p.nome.toLowerCase().includes(termo) || (termoD && p.cpf.includes(termoD))).sort((a, b) => a.nome.localeCompare(b.nome)); }
+  return lista.length ? lista.map((p) => `<tr><td data-r="Nome"><strong>${esc(p.nome)}</strong></td><td data-r="CPF">${cpfFmt(p.cpf)}</td><td data-r="Telefone">${esc(p.telefone)}</td><td data-r="Nascimento">${dataBR(p.nascimento)}</td><td data-r=""><div class="grupo-botoes"><button class="botao fantasma pequeno" onclick="modalPaciente(${p.id})">Editar</button><button class="botao secundario pequeno" onclick="agendarPara(${p.id})">Agendar</button></div></td></tr>`).join('') : `<tr><td colspan="5"><div class="vazio">Nenhum paciente encontrado.</div></td></tr>`;
+}
+function agendarPara(id) { ui.agendar = { passo: 2, busca: '', pacienteId: id }; ir('agendar'); }
+function modalPaciente(id, voltarAgendar = false) {
+  const p = id ? paciente(id) : { nome: '', cpf: '', telefone: '', nascimento: '' };
+  abrirModal(`
+    <h2>${id ? 'Editar paciente' : 'Novo paciente'}</h2>
+    <div class="alerta erro" hidden></div>
+    <form onsubmit="salvarPaciente(event, ${id || 0}, ${voltarAgendar})">
+      <div class="campo"><label for="p-nome">Nome completo *</label><input id="p-nome" value="${esc(p.nome)}"></div>
+      <div class="linha-campos">
+        <div class="campo"><label for="p-cpf">CPF *</label><input id="p-cpf" value="${p.cpf ? cpfFmt(p.cpf) : ''}" placeholder="000.000.000-00" maxlength="14"><span class="ajuda">Validado pelos dígitos verificadores; não pode repetir (RN04).</span></div>
+        <div class="campo"><label for="p-tel">Telefone *</label><input id="p-tel" value="${esc(p.telefone)}" placeholder="(84) 90000-0000"></div>
+      </div>
+      <div class="campo"><label for="p-nasc">Data de nascimento *</label><input type="date" id="p-nasc" value="${p.nascimento}" max="${hoje()}"></div>
+      <div class="acoes"><button type="button" class="botao fantasma" onclick="fecharModal()">Cancelar</button><button class="botao" type="submit">Salvar</button></div>
+    </form>`);
+}
+function salvarPaciente(e, id, voltarAgendar) {
+  e.preventDefault();
+  const nome = document.getElementById('p-nome').value.trim(), cpf = digitos(document.getElementById('p-cpf').value);
+  const telefone = document.getElementById('p-tel').value.trim(), nascimento = document.getElementById('p-nasc').value;
+  if (!nome || !cpf || !telefone || !nascimento) return erroModal('Preencha todos os campos obrigatórios.');
+  if (!cpfValido(cpf)) return erroModal('CPF inválido. Confira os números digitados.');
+  if (db.pacientes.some((p) => p.cpf === cpf && p.id !== id)) return erroModal('Já existe um paciente cadastrado com este CPF.');
+  if (nascimento > hoje()) return erroModal('A data de nascimento não pode ser no futuro.');
+  let novo;
+  if (id) Object.assign(paciente(id), { nome, cpf, telefone, nascimento });
+  else { novo = { id: novoId(), nome, cpf, telefone, nascimento }; db.pacientes.push(novo); }
+  if (voltarAgendar && novo) { ui.agendar.pacienteId = novo.id; ui.agendar.busca = ''; }
+  render(); toast(id ? 'Paciente atualizado.' : 'Paciente cadastrado.', 'ok');
+}
+
+/* =====================================================================
+   UC-3 – Médicos e especialidades (RF03, RN05)
+   ===================================================================== */
+function telaMedicos() {
+  const aba = ui.abaMed || 'medicos';
+  return `
+  <div class="cabecalho-pagina"><div><h1>Médicos e especialidades</h1><p>Cadastro dos médicos da clínica e das especialidades atendidas.</p></div>
+    ${aba === 'medicos' ? `<button class="botao" onclick="modalMedico(null)">+ Novo médico</button>` : `<button class="botao" onclick="modalEspecialidade(null)">+ Nova especialidade</button>`}</div>
+  <div class="abas"><button class="aba ${aba === 'medicos' ? 'ativa' : ''}" onclick="ui.abaMed='medicos';render()">Médicos (${db.medicos.length})</button><button class="aba ${aba === 'esp' ? 'ativa' : ''}" onclick="ui.abaMed='esp';render()">Especialidades (${db.especialidades.length})</button></div>
+  <div class="cartao">
+  ${aba === 'medicos' ? `
+    <table class="tabela"><thead><tr><th>Nome</th><th>CRM</th><th>Especialidades</th><th>Conta de acesso</th><th>Situação</th><th></th></tr></thead><tbody>
+    ${db.medicos.map((m) => { const u = db.usuarios.find((x) => x.id === m.usuarioId); return `<tr>
+      <td data-r="Nome"><strong>${esc(m.nome)}</strong></td><td data-r="CRM">${esc(m.crm)}</td>
+      <td data-r="Especialidades">${m.esp.map((e) => `<span class="chip">${esc(especialidade(e).nome)}</span>`).join('')}</td>
+      <td data-r="Conta">${u ? `<code>${esc(u.login)}</code>` : '<span style="color:var(--texto-suave)">Sem conta</span>'}</td>
+      <td data-r="Situação"><span class="${m.ativo ? 'ativo-sim' : 'ativo-nao'}">${m.ativo ? 'Ativo' : 'Inativo'}</span></td>
+      <td data-r=""><div class="grupo-botoes"><button class="botao fantasma pequeno" onclick="modalMedico(${m.id})">Editar</button><button class="botao ${m.ativo ? 'perigo' : 'secundario'} pequeno" onclick="alternarMedico(${m.id})">${m.ativo ? 'Inativar' : 'Ativar'}</button></div></td></tr>`; }).join('')}
+    </tbody></table>` : `
+    <table class="tabela"><thead><tr><th>Especialidade</th><th>Médicos que atendem</th><th></th></tr></thead><tbody>
+    ${db.especialidades.map((e) => { const ms = db.medicos.filter((m) => m.esp.includes(e.id)); return `<tr><td data-r="Especialidade"><strong>${esc(e.nome)}</strong></td><td data-r="Médicos">${ms.length ? ms.map((m) => esc(m.nome)).join(', ') : '<span style="color:var(--texto-suave)">Nenhum</span>'}</td><td data-r=""><button class="botao fantasma pequeno" onclick="modalEspecialidade(${e.id})">Renomear</button></td></tr>`; }).join('')}
+    </tbody></table>`}
+  </div>`;
+}
+function modalMedico(id) {
+  const m = id ? medico(id) : { nome: '', crm: '', esp: [], usuarioId: null };
+  const contasLivres = db.usuarios.filter((u) => u.perfil === 'MEDICO' && (!db.medicos.some((x) => x.usuarioId === u.id) || u.id === m.usuarioId));
+  abrirModal(`
+    <h2>${id ? 'Editar médico' : 'Novo médico'}</h2>
+    <div class="alerta erro" hidden></div>
+    <form onsubmit="salvarMedico(event, ${id || 0})">
+      <div class="campo"><label for="m-nome">Nome *</label><input id="m-nome" value="${esc(m.nome)}" placeholder="Ex.: Dra. Fernanda Melo"></div>
+      <div class="campo"><label for="m-crm">CRM *</label><input id="m-crm" value="${esc(m.crm)}" placeholder="00000-RN"><span class="ajuda">O CRM não pode se repetir (RN05).</span></div>
+      <div class="campo"><label>Especialidades atendidas * <span class="ajuda">(pelo menos uma)</span></label>
+        <div class="checks">${db.especialidades.map((e) => `<label><input type="checkbox" name="m-esp" value="${e.id}" ${m.esp.includes(e.id) ? 'checked' : ''}> ${esc(e.nome)}</label>`).join('')}</div></div>
+      <div class="campo"><label for="m-conta">Conta de acesso do médico (opcional)</label><select id="m-conta"><option value="">Sem conta</option>${contasLivres.map((u) => `<option value="${u.id}" ${m.usuarioId === u.id ? 'selected' : ''}>${esc(u.nome)} (${esc(u.login)})</option>`).join('')}</select><span class="ajuda">Vincula o médico a um usuário de perfil Médico para ele ver a própria agenda.</span></div>
+      <div class="acoes"><button type="button" class="botao fantasma" onclick="fecharModal()">Cancelar</button><button class="botao" type="submit">Salvar</button></div>
+    </form>`);
+}
+function salvarMedico(e, id) {
+  e.preventDefault();
+  const nome = document.getElementById('m-nome').value.trim(), crm = document.getElementById('m-crm').value.trim().toUpperCase();
+  const esp = [...document.querySelectorAll('input[name="m-esp"]:checked')].map((x) => Number(x.value));
+  const usuarioId = Number(document.getElementById('m-conta').value) || null;
+  if (!nome || !crm) return erroModal('Informe o nome e o CRM.');
+  if (!esp.length) return erroModal('Selecione pelo menos uma especialidade.');
+  if (db.medicos.some((m) => m.crm === crm && m.id !== id)) return erroModal('Já existe um médico com este CRM.');
+  if (id) Object.assign(medico(id), { nome, crm, esp, usuarioId }); else db.medicos.push({ id: novoId(), nome, crm, esp, usuarioId, ativo: true });
+  render(); toast(id ? 'Médico atualizado.' : 'Médico cadastrado. Cadastre os horários de atendimento dele.', 'ok');
+}
+function alternarMedico(id) { const m = medico(id); m.ativo = !m.ativo; render(); toast(m.ativo ? `${m.nome} voltou a receber agendamentos.` : `${m.nome} foi inativado e não recebe novos agendamentos.`, 'ok'); }
+function modalEspecialidade(id) {
+  const e = id ? especialidade(id) : { nome: '' };
+  abrirModal(`<h2>${id ? 'Renomear especialidade' : 'Nova especialidade'}</h2><div class="alerta erro" hidden></div>
+    <form onsubmit="salvarEspecialidade(event, ${id || 0})"><div class="campo"><label for="e-nome">Nome *</label><input id="e-nome" value="${esc(e.nome)}" placeholder="Ex.: Ortopedia"></div>
+    <div class="acoes"><button type="button" class="botao fantasma" onclick="fecharModal()">Cancelar</button><button class="botao" type="submit">Salvar</button></div></form>`);
+}
+function salvarEspecialidade(ev, id) {
+  ev.preventDefault();
+  const nome = document.getElementById('e-nome').value.trim();
+  if (!nome) return erroModal('Informe o nome da especialidade.');
+  if (db.especialidades.some((e) => e.nome.toLowerCase() === nome.toLowerCase() && e.id !== id)) return erroModal('Esta especialidade já existe.');
+  if (id) especialidade(id).nome = nome; else db.especialidades.push({ id: novoId(), nome });
+  render(); toast('Especialidade salva.', 'ok');
+}
+
+/* =====================================================================
+   UC-4 – Horários de atendimento (RF04, RN06, RN07)
+   ===================================================================== */
+function telaHorarios() {
+  const mid = Number(ui.medHor || db.medicos[0].id);
+  ui.medHor = mid;
+  const faixas = db.horarios.filter((h) => h.medicoId === mid);
+  return `
+  <div class="cabecalho-pagina"><div><h1>Horários de atendimento</h1><p>Faixas semanais em que cada médico atende. Os horários de consulta são gerados a partir delas.</p></div><button class="botao" onclick="modalFaixa(null)">+ Nova faixa</button></div>
+  <div class="cartao"><div class="campo" style="max-width:360px;margin:0"><label for="h-med">Médico</label><select id="h-med" onchange="ui.medHor=Number(this.value);render()">${db.medicos.map((m) => `<option value="${m.id}" ${m.id === mid ? 'selected' : ''}>${esc(m.nome)}${m.ativo ? '' : ' (inativo)'}</option>`).join('')}</select></div></div>
+  <div class="cartao"><h2>Semana de ${esc(medico(mid).nome)}</h2>
+    <div class="semana">${[1, 2, 3, 4, 5, 6, 0].map((d) => {
+      const fs = faixas.filter((f) => f.dia === d).sort((a, b) => min(a.inicio) - min(b.inicio));
+      return `<div class="dia"><h3>${DIAS[d]}</h3>${fs.length ? fs.map((f) => `<div class="faixa"><span>${f.inicio} – ${f.fim}<small>consultas de ${f.duracao} min · ${Math.floor((min(f.fim) - min(f.inicio)) / f.duracao)} vagas</small></span><span><button title="Editar faixa" onclick="modalFaixa(${f.id})">✎</button><button title="Remover faixa" onclick="removerFaixa(${f.id})">✕</button></span></div>`).join('') : '<small style="color:var(--texto-suave)">Não atende</small>'}</div>`;
+    }).join('')}</div>
+  </div>`;
+}
+function modalFaixa(id) {
+  const f = id ? db.horarios.find((h) => h.id === id) : { dia: 1, inicio: '08:00', fim: '12:00', duracao: 30 };
+  abrirModal(`<h2>${id ? 'Alterar faixa de atendimento' : 'Nova faixa de atendimento'}</h2>
+    <p style="margin-top:-6px;color:var(--texto-suave)">${esc(medico(ui.medHor).nome)}</p>
+    <div class="alerta erro" hidden></div>
+    <form onsubmit="salvarFaixa(event, ${id || 0})">
+      <div class="campo"><label for="f-dia">Dia da semana</label><select id="f-dia">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<option value="${d}" ${f.dia === d ? 'selected' : ''}>${DIAS[d]}</option>`).join('')}</select></div>
+      <div class="linha-campos">
+        <div class="campo"><label for="f-ini">Início</label><input type="time" id="f-ini" value="${f.inicio}"></div>
+        <div class="campo"><label for="f-fim">Fim</label><input type="time" id="f-fim" value="${f.fim}"></div>
+        <div class="campo"><label for="f-dur">Duração da consulta (min)</label><input type="number" id="f-dur" min="5" max="240" step="5" value="${f.duracao}"></div>
+      </div>
+      <div class="alerta info">O fim deve ser depois do início e a faixa não pode se sobrepor a outra do mesmo dia (RN07).</div>
+      <div class="acoes"><button type="button" class="botao fantasma" onclick="fecharModal()">Cancelar</button><button class="botao" type="submit">Salvar</button></div>
+    </form>`);
+}
+function consultasFuturasNaFaixa(f) { return db.consultas.filter((c) => c.medicoId === f.medicoId && ['AGENDADA', 'CONFIRMADA'].includes(c.situacao) && c.data >= hoje() && diaSemana(c.data) === f.dia && min(c.hora) >= min(f.inicio) && min(c.hora) < min(f.fim)); }
+function salvarFaixa(e, id) {
+  e.preventDefault();
+  const dia = Number(document.getElementById('f-dia').value), inicio = document.getElementById('f-ini').value, fim = document.getElementById('f-fim').value, duracao = Number(document.getElementById('f-dur').value);
+  if (!inicio || !fim) return erroModal('Informe o início e o fim.');
+  if (min(fim) <= min(inicio)) return erroModal('O horário final deve ser depois do inicial.');
+  if (!(duracao >= 5 && duracao <= 240)) return erroModal('A duração da consulta deve estar entre 5 e 240 minutos.');
+  if (min(fim) - min(inicio) < duracao) return erroModal('A faixa é menor que a duração de uma consulta.');
+  const choque = db.horarios.find((h) => h.medicoId === ui.medHor && h.dia === dia && h.id !== id && min(inicio) < min(h.fim) && min(h.inicio) < min(fim));
+  if (choque) return erroModal(`A faixa se sobrepõe a outra faixa do mesmo dia (${choque.inicio}–${choque.fim}).`);
+  if (id) {
+    const antiga = db.horarios.find((h) => h.id === id);
+    const nova = { ...antiga, dia, inicio, fim, duracao };
+    const fora = consultasFuturasNaFaixa(antiga).filter((c) => !(diaSemana(c.data) === dia && min(c.hora) >= min(inicio) && min(c.hora) + duracao <= min(fim)));
+    if (fora.length) return erroModal(`Existem ${fora.length} consulta(s) futura(s) que ficariam fora da nova faixa. Remarque ou cancele antes (RN06).`);
+    Object.assign(antiga, nova);
+  } else db.horarios.push({ id: novoId(), medicoId: ui.medHor, dia, inicio, fim, duracao });
+  render(); toast('Faixa de atendimento salva.', 'ok');
+}
+function removerFaixa(id) {
+  const f = db.horarios.find((h) => h.id === id);
+  const futuras = consultasFuturasNaFaixa(f);
+  if (futuras.length) {
+    return abrirModal(`<h2>Não é possível remover</h2><div class="alerta erro">Existem ${futuras.length} consulta(s) futura(s) nesta faixa (${DIAS[f.dia]}, ${f.inicio}–${f.fim}). Remarque ou cancele essas consultas antes de remover a faixa (RN06).</div>
+      <ul>${futuras.map((c) => `<li>${dataBR(c.data)} às ${c.hora} – ${esc(paciente(c.pacienteId).nome)}</li>`).join('')}</ul>
+      <div class="acoes"><button class="botao" onclick="fecharModal()">Entendi</button></div>`);
+  }
+  abrirModal(`<h2>Remover faixa?</h2><p>${DIAS[f.dia]}, ${f.inicio}–${f.fim} (${esc(medico(f.medicoId).nome)})</p>
+    <div class="acoes"><button class="botao fantasma" onclick="fecharModal()">Voltar</button><button class="botao perigo" onclick="db.horarios=db.horarios.filter(h=>h.id!==${id});render();toast('Faixa removida.','ok')">Remover</button></div>`);
+}
+
+/* =====================================================================
+   UC-7 – Usuários e perfis (RF01, RN01, RN09, RN10)
+   ===================================================================== */
+function telaUsuarios() {
+  return `
+  <div class="cabecalho-pagina"><div><h1>Usuários</h1><p>Contas de acesso ao sistema e o perfil de cada uma.</p></div><button class="botao" onclick="modalUsuario(null)">+ Novo usuário</button></div>
+  <div class="cartao">
+    <table class="tabela"><thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Situação</th><th></th></tr></thead><tbody>
+    ${db.usuarios.map((u) => `<tr><td data-r="Nome"><strong>${esc(u.nome)}</strong></td><td data-r="Login"><code>${esc(u.login)}</code></td><td data-r="Perfil"><span class="chip">${PERFIS[u.perfil]}</span></td>
+      <td data-r="Situação"><span class="${u.ativo ? 'ativo-sim' : 'ativo-nao'}">${u.ativo ? 'Ativo' : 'Bloqueado'}</span></td>
+      <td data-r=""><div class="grupo-botoes"><button class="botao fantasma pequeno" onclick="modalUsuario(${u.id})">Editar</button>${u.id === sessao.id ? '' : `<button class="botao ${u.ativo ? 'perigo' : 'secundario'} pequeno" onclick="alternarUsuario(${u.id})">${u.ativo ? 'Bloquear' : 'Desbloquear'}</button>`}</div></td></tr>`).join('')}
+    </tbody></table>
+    <p style="font-size:13px;color:var(--texto-suave);margin:14px 0 0">As senhas são guardadas com hash (bcrypt) e nunca aparecem no sistema (RN09). Usuários bloqueados não conseguem entrar (RN10).</p>
+  </div>`;
+}
+function modalUsuario(id) {
+  const u = id ? db.usuarios.find((x) => x.id === id) : { nome: '', login: '', perfil: 'RECEPCIONISTA' };
+  abrirModal(`<h2>${id ? 'Editar usuário' : 'Novo usuário'}</h2><div class="alerta erro" hidden></div>
+    <form onsubmit="salvarUsuario(event, ${id || 0})">
+      <div class="campo"><label for="u-nome">Nome *</label><input id="u-nome" value="${esc(u.nome)}"></div>
+      <div class="linha-campos">
+        <div class="campo"><label for="u-login">Login *</label><input id="u-login" value="${esc(u.login)}" autocomplete="off"></div>
+        <div class="campo"><label for="u-perfil">Perfil *</label><select id="u-perfil">${Object.entries(PERFIS).map(([k, v]) => `<option value="${k}" ${u.perfil === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      </div>
+      <div class="campo"><label for="u-senha">${id ? 'Nova senha (deixe em branco para manter)' : 'Senha *'}</label><input type="password" id="u-senha" autocomplete="new-password"><span class="ajuda">Mínimo de 6 caracteres.</span></div>
+      <div class="acoes"><button type="button" class="botao fantasma" onclick="fecharModal()">Cancelar</button><button class="botao" type="submit">Salvar</button></div>
+    </form>`);
+}
+function salvarUsuario(e, id) {
+  e.preventDefault();
+  const nome = document.getElementById('u-nome').value.trim(), login = document.getElementById('u-login').value.trim().toLowerCase();
+  const perfil = document.getElementById('u-perfil').value, senha = document.getElementById('u-senha').value;
+  if (!nome || !login) return erroModal('Informe o nome e o login.');
+  if (db.usuarios.some((u) => u.login === login && u.id !== id)) return erroModal('Este login já está em uso.');
+  if ((!id || senha) && senha.length < 6) return erroModal('A senha deve ter pelo menos 6 caracteres.');
+  if (id) { const u = db.usuarios.find((x) => x.id === id); Object.assign(u, { nome, login, perfil }); if (senha) u.senha = senha; }
+  else db.usuarios.push({ id: novoId(), nome, login, perfil, senha, ativo: true });
+  render(); toast('Usuário salvo.', 'ok');
+}
+function alternarUsuario(id) { const u = db.usuarios.find((x) => x.id === id); u.ativo = !u.ativo; render(); toast(u.ativo ? `${u.nome} pode entrar novamente.` : `${u.nome} foi bloqueado e não consegue mais entrar.`, 'ok'); }
+
+/* =====================================================================
+   UC-10 – Relatórios (RF09)
+   ===================================================================== */
+function telaRelatorios() {
+  const r = ui.rel || (ui.rel = { inicio: deslocar(hoje(), -30), fim: deslocar(hoje(), 30), medico: 0, situacao: '' });
+  const erro = r.fim < r.inicio ? 'A data final deve ser igual ou posterior à inicial.' : '';
+  const lista = erro ? [] : db.consultas.filter((c) => c.data >= r.inicio && c.data <= r.fim && (!r.medico || c.medicoId === r.medico) && (!r.situacao || c.situacao === r.situacao)).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+  const tot = Object.fromEntries(Object.keys(SITUACOES).map((s) => [s, lista.filter((c) => c.situacao === s).length]));
+  const porMed = db.medicos.map((m) => { const cs = lista.filter((c) => c.medicoId === m.id); return { m, total: cs.length, concl: cs.filter((c) => c.situacao === 'CONCLUIDA').length, canc: cs.filter((c) => c.situacao === 'CANCELADA').length }; }).filter((x) => x.total).sort((a, b) => b.total - a.total);
+  const maior = Math.max(1, ...porMed.map((x) => x.total));
+  return `
+  <div class="cabecalho-pagina"><div><h1>Relatórios</h1><p>Consultas por período, médico e situação.</p></div></div>
+  <div class="cartao"><div class="filtros">
+    <div class="campo"><label for="r-ini">De</label><input type="date" id="r-ini" value="${r.inicio}" onchange="ui.rel.inicio=this.value;render()"></div>
+    <div class="campo"><label for="r-fim">Até</label><input type="date" id="r-fim" value="${r.fim}" onchange="ui.rel.fim=this.value;render()"></div>
+    <div class="campo"><label for="r-med">Médico</label><select id="r-med" onchange="ui.rel.medico=Number(this.value);render()"><option value="0">Todos</option>${db.medicos.map((m) => `<option value="${m.id}" ${r.medico === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select></div>
+    <div class="campo"><label for="r-sit">Situação</label><select id="r-sit" onchange="ui.rel.situacao=this.value;render()"><option value="">Todas</option>${Object.entries(SITUACOES).map(([k, v]) => `<option value="${k}" ${r.situacao === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+  </div></div>
+  ${erro ? `<div class="alerta erro">${erro}</div>` : `
+  <div class="indicadores">
+    <div class="indicador"><small>Total</small><strong>${lista.length}</strong></div>
+    ${Object.entries(SITUACOES).map(([k, v]) => `<div class="indicador"><small>${v}s</small><strong><span class="situacao s-${k}" style="font-size:22px;padding:2px 12px">${tot[k]}</span></strong></div>`).join('')}
+  </div>
+  <div class="cartao"><h2>Por médico</h2>
+    ${porMed.length ? `<table class="tabela"><thead><tr><th>Médico</th><th>Consultas</th><th>Concluídas</th><th>Canceladas</th><th></th></tr></thead><tbody>
+    ${porMed.map((x) => `<tr><td data-r="Médico"><strong>${esc(x.m.nome)}</strong></td><td data-r="Consultas">${x.total}</td><td data-r="Concluídas">${x.concl}</td><td data-r="Canceladas">${x.canc}</td><td data-r=""><div class="barra"><div style="width:${(x.total / maior) * 100}%"></div></div></td></tr>`).join('')}
+    </tbody></table>` : '<div class="vazio">Nenhuma consulta no período.</div>'}
+  </div>
+  <div class="cartao"><h2>Consultas do período (${lista.length})</h2>
+    ${lista.length ? `<table class="tabela"><thead><tr><th>Data</th><th>Hora</th><th>Paciente</th><th>Médico</th><th>Especialidade</th><th>Situação</th></tr></thead><tbody>
+    ${lista.map((c) => `<tr><td data-r="Data">${dataBR(c.data)}</td><td data-r="Hora">${c.hora}</td><td data-r="Paciente">${esc(paciente(c.pacienteId).nome)}</td><td data-r="Médico">${esc(medico(c.medicoId).nome)}</td><td data-r="Especialidade">${esc(especialidade(c.espId).nome)}</td><td data-r="Situação"><span class="situacao s-${c.situacao}">${SITUACOES[c.situacao]}</span></td></tr>`).join('')}
+    </tbody></table>` : '<div class="vazio">Nenhuma consulta encontrada com esses filtros.</div>'}
+  </div>`}`;
+}
+
+const TELAS = { agenda: telaAgenda, agendar: telaAgendar, pacientes: telaPacientes, medicos: telaMedicos, horarios: telaHorarios, usuarios: telaUsuarios, relatorios: telaRelatorios };
+
+db = dadosIniciais();
+if (!location.hash) location.replace('#login');
+render();
+</script>
+</body>
+</html>
