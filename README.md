@@ -34,6 +34,13 @@ Em muitas clínicas, a marcação de consultas ainda é feita em agenda de papel
 - **Atualização da situação** da consulta (Agendada → Confirmada → Concluída, ou Cancelada);
 - **Relatórios** para a administração;
 - **Interface responsiva**, que funciona no computador e no celular.
+  
+## Protótipo navegável
+
+- Link: https://main.dyvna361to5m2.amplifyapp.com
+- Arquivo: [`prototype/index.html`](prototype/index.html), que também pode ser aberto direto no navegador.
+
+Para navegar, use os botões "Entrar rapidamente como" na tela de login. Os dados são fictícios.
 
 ## Status atual do desenvolvimento
 
