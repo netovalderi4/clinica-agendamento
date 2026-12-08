@@ -34,7 +34,7 @@ Em muitas clínicas, a marcação de consultas ainda é feita em agenda de papel
 - **Atualização da situação** da consulta (Agendada → Confirmada → Concluída, ou Cancelada);
 - **Relatórios** para a administração;
 - **Interface responsiva**, que funciona no computador e no celular.
-  
+
 ## Protótipo navegável
 
 - Link: https://main.dyvna361to5m2.amplifyapp.com
@@ -74,6 +74,8 @@ Limitações conhecidas:
 ## Estrutura do repositório
 
 ```
+docs/                     Arquitetura (ARQUITETURA.md) e backlog (BACKLOG.md)
+prototype/index.html      Protótipo navegável (abre direto no navegador)
 sistema/
   backend/                API REST – Node.js + Express + PostgreSQL
     db/schema.sql         Modelo físico (cópia fiel do DER)

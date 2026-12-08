@@ -57,7 +57,10 @@ flowchart LR
 clinica-agendamento/
 ├── README.md
 ├── docs/
-│   └── ARQUITETURA.md          ← este documento
+│   ├── ARQUITETURA.md          ← este documento
+│   └── BACKLOG.md              Product backlog
+├── prototype/
+│   └── index.html              Protótipo navegável
 └── sistema/
     ├── backend/                API REST
     │   ├── db/
